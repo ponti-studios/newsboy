@@ -32,6 +32,15 @@ describe("computeHealthStatus", () => {
     expect(result.status).toBe("OK");
   });
 
+  it("allows launch-pending games to have only future inventory", async () => {
+    const { computeHealthStatus } = await import("./game-health-check");
+    expect(computeHealthStatus(READY_DAYS, false, true, false)).toEqual({
+      status: "OK",
+      issues: [],
+    });
+    expect(computeHealthStatus(0, false, false, false).status).toBe("DEGRADED");
+  });
+
   it("returns DEGRADED when no puzzle for today", async () => {
     const { computeHealthStatus } = await import("./game-health-check");
     const result = computeHealthStatus(READY_DAYS, false, true);
