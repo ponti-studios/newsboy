@@ -69,9 +69,9 @@ describe("generate range", () => {
     });
     expect(resolveGenerateRange({ ...input, force: true })).toMatchObject({ ok: false });
     expect(resolveGenerateRange({ ...input, daysAhead: 14 })).toMatchObject({ ok: false });
-    expect(
-      resolveGenerateRange({ ...input, from: "2026-11-30", to: "2026-12-01" }),
-    ).toMatchObject({ ok: false });
+    expect(resolveGenerateRange({ ...input, from: "2026-11-30", to: "2026-12-01" })).toMatchObject({
+      ok: false,
+    });
   });
 
   it("applies the span cap to --days-ahead the same way as explicit ranges", () => {
