@@ -51,6 +51,29 @@ describe("generate range", () => {
     });
   });
 
+  it("recovers today and tomorrow without force", () => {
+    const input = {
+      force: false,
+      recoverToday: true,
+      daysAhead: 1,
+      todayKey: "2026-11-30",
+      now: new Date("2026-11-30T02:00:00Z"),
+    };
+    expect(resolveGenerateRange(input)).toEqual({
+      ok: true,
+      fromKey: "2026-11-30",
+      toKey: "2026-12-01",
+      dateKeys: ["2026-11-30", "2026-12-01"],
+      force: false,
+      allowLiveDates: false,
+    });
+    expect(resolveGenerateRange({ ...input, force: true })).toMatchObject({ ok: false });
+    expect(resolveGenerateRange({ ...input, daysAhead: 14 })).toMatchObject({ ok: false });
+    expect(resolveGenerateRange({ ...input, from: "2026-11-30", to: "2026-12-01" })).toMatchObject({
+      ok: false,
+    });
+  });
+
   it("applies the span cap to --days-ahead the same way as explicit ranges", () => {
     const at = (daysAhead: number) =>
       resolveGenerateRange({

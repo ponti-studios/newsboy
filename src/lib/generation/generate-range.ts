@@ -23,6 +23,8 @@ export type GenerateRangeInput = {
   from?: string;
   to?: string;
   todayKey: string;
+  /** Scheduled recovery includes the UTC live date, without deleting puzzles. */
+  recoverToday?: boolean;
   now?: Date;
   /**
    * Dev-only escape hatch: when the target database is a local scratch
@@ -61,6 +63,9 @@ export function isDisposableDatabase(
 }
 
 export function resolveGenerateRange(input: GenerateRangeInput): GenerateRange {
+  if (input.recoverToday && (input.from !== undefined || input.to !== undefined)) {
+    return { ok: false, error: "scheduled recovery cannot use explicit dates" };
+  }
   if ((input.from === undefined) !== (input.to === undefined)) {
     return { ok: false, error: "--from and --to must be provided together" };
   }
@@ -127,10 +132,18 @@ export function resolveGenerateRange(input: GenerateRangeInput): GenerateRange {
     };
   }
 
-  const fromKey = addDaysToDateKey(input.todayKey, 1);
+  if (input.recoverToday && input.force) {
+    return { ok: false, error: "scheduled recovery cannot use force" };
+  }
+  if (input.recoverToday && input.daysAhead >= MAX_GENERATE_SPAN_DAYS) {
+    return { ok: false, error: "scheduled recovery range exceeds span cap" };
+  }
+  const fromKey = addDaysToDateKey(input.todayKey, input.recoverToday ? 0 : 1);
   if (!fromKey) return { ok: false, error: "failed to compute tomorrow from todayKey" };
 
-  const dateKeys = buildDateRange(fromKey, { daysAhead: input.daysAhead });
+  const dateKeys = buildDateRange(fromKey, {
+    daysAhead: input.daysAhead + (input.recoverToday ? 1 : 0),
+  });
   const toKey = dateKeys[dateKeys.length - 1];
   if (!toKey) return { ok: false, error: "empty generate range" };
 

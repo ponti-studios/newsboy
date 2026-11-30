@@ -26,6 +26,7 @@ const logger = createLogger();
 
 function parseGenerateArgs(): {
   force: boolean;
+  recoverToday: boolean;
   daysAhead: number;
   topics: string[];
   from?: string;
@@ -35,6 +36,7 @@ function parseGenerateArgs(): {
     args: process.argv.slice(2),
     options: {
       force: { type: "boolean" },
+      "recover-today": { type: "boolean" },
       "days-ahead": { type: "string" },
       topic: { type: "string", multiple: true },
       from: { type: "string" },
@@ -44,6 +46,7 @@ function parseGenerateArgs(): {
   });
   return {
     force: values.force ?? false,
+    recoverToday: values["recover-today"] ?? false,
     daysAhead: values["days-ahead"]
       ? Number.parseInt(values["days-ahead"], 10)
       : GAME_READY_INVENTORY_DAYS,
@@ -63,6 +66,7 @@ async function main() {
   const allowLiveDates = isDisposableDatabase() && !generationEnv.isGitHubActions;
   const range = resolveGenerateRange({
     force: args.force,
+    recoverToday: args.recoverToday,
     daysAhead: args.daysAhead,
     todayKey: runDateKey,
     allowLiveDates,
@@ -113,7 +117,11 @@ async function main() {
     const circuit = createCircuitBreaker();
     for (const game of games) {
       const gameStartedAt = Date.now();
-      const result = await runGenerateRange(game, range, circuit);
+      const gameRange =
+        args.recoverToday && !game.active
+          ? { ...range, fromKey: range.dateKeys[1], dateKeys: range.dateKeys.slice(1) }
+          : range;
+      const result = await runGenerateRange(game, gameRange, circuit);
       if (result.aborted) {
         generateLogger.error(
           { event: "generate.game.aborted", game: game.slug, aborted: result.aborted },
