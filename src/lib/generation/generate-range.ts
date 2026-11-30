@@ -141,7 +141,9 @@ export function resolveGenerateRange(input: GenerateRangeInput): GenerateRange {
   const fromKey = addDaysToDateKey(input.todayKey, input.recoverToday ? 0 : 1);
   if (!fromKey) return { ok: false, error: "failed to compute tomorrow from todayKey" };
 
-  const dateKeys = buildDateRange(fromKey, { daysAhead: input.daysAhead + (input.recoverToday ? 1 : 0) });
+  const dateKeys = buildDateRange(fromKey, {
+    daysAhead: input.daysAhead + (input.recoverToday ? 1 : 0),
+  });
   const toKey = dateKeys[dateKeys.length - 1];
   if (!toKey) return { ok: false, error: "empty generate range" };
 
