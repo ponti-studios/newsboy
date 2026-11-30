@@ -90,8 +90,6 @@ export function resolveGenerateRange(input: GenerateRangeInput): GenerateRange {
     const liveKeys = [...live].sort();
     const latestLive = liveKeys[liveKeys.length - 1];
 
-    const earliestLive = liveKeys[0];
-
     // --force deletes and regenerates, so it must start after the live dates.
     if (input.force && !input.allowLiveDates && from <= latestLive) {
       const earliestFrom = addDaysToDateKey(latestLive, 1);
@@ -101,15 +99,8 @@ export function resolveGenerateRange(input: GenerateRangeInput): GenerateRange {
       };
     }
 
-    // Gap-fill only inserts missing rows, so an explicit range may include live
-    // dates, but never history before them. Filling a live date replaces the
-    // fallback puzzle players are served while it is missing, so it is opt-in.
-    if (!input.force && !input.allowLiveDates && from < earliestLive) {
-      return {
-        ok: false,
-        error: `gap-fill range cannot start before the earliest live date (${earliestLive}); --from=${from} is too early`,
-      };
-    }
+    // Explicit gap-fill ranges may repair historical and live dates.
+    // The runner only generates missing slots; force protections remain above.
 
     return {
       ok: true,
