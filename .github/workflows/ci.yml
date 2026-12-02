@@ -48,7 +48,12 @@ jobs:
         with:
           node-version: "24.14.1"
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@ponti-studios"
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm install --frozen-lockfile
       - name: Migrate test database
         run: pnpm db:migrate:test
       - run: pnpm lint:check

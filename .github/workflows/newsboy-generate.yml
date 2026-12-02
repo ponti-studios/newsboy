@@ -35,6 +35,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: newsboy-generate
@@ -57,8 +58,12 @@ jobs:
         with:
           node-version: "24.14.1"
           cache: "pnpm"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@ponti-studios"
 
       - name: install-dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
