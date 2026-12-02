@@ -84,6 +84,31 @@ describe("generation runner", () => {
     expect(generatePuzzleForGameMock).not.toHaveBeenCalled();
   });
 
+  it("fills only missing historical slots without deleting existing puzzles", async () => {
+    const game = { id: 42, slug: "tech" } as Parameters<typeof runGenerateRange>[0];
+    const range = {
+      ok: true as const,
+      fromKey: "2026-01-01",
+      toKey: "2026-01-03",
+      dateKeys: ["2026-01-01", "2026-01-02", "2026-01-03"],
+      force: false,
+      allowLiveDates: false,
+    };
+    generatePuzzleForGameMock.mockReset().mockResolvedValue({ id: 1 });
+    getExistingDateKeysMock.mockResolvedValue(["2026-01-01", "2026-01-03"]);
+    getPendingArticlesForGameMock.mockResolvedValue([{ id: 1 }]);
+
+    await expect(runGenerateRange(game, range)).resolves.toMatchObject({
+      deletedCount: 0,
+      generatedCount: 1,
+      failedCount: 0,
+    });
+    expect(generatePuzzleForGameMock).toHaveBeenCalledTimes(1);
+    expect(generatePuzzleForGameMock).toHaveBeenCalledWith(game, "2026-01-02", {
+      actor: "system:generate",
+    });
+  });
+
   describe("live dates in gap-fill", () => {
     const game = { id: 42, slug: "tech" } as Parameters<typeof runGenerateRange>[0];
     const range = {

@@ -51,6 +51,29 @@ describe("generate range", () => {
     });
   });
 
+  it("recovers today and tomorrow without force", () => {
+    const input = {
+      force: false,
+      recoverToday: true,
+      daysAhead: 1,
+      todayKey: "2026-11-30",
+      now: new Date("2026-11-30T02:00:00Z"),
+    };
+    expect(resolveGenerateRange(input)).toEqual({
+      ok: true,
+      fromKey: "2026-11-30",
+      toKey: "2026-12-01",
+      dateKeys: ["2026-11-30", "2026-12-01"],
+      force: false,
+      allowLiveDates: false,
+    });
+    expect(resolveGenerateRange({ ...input, force: true })).toMatchObject({ ok: false });
+    expect(resolveGenerateRange({ ...input, daysAhead: 14 })).toMatchObject({ ok: false });
+    expect(resolveGenerateRange({ ...input, from: "2026-11-30", to: "2026-12-01" })).toMatchObject({
+      ok: false,
+    });
+  });
+
   it("applies the span cap to --days-ahead the same way as explicit ranges", () => {
     const at = (daysAhead: number) =>
       resolveGenerateRange({
@@ -76,7 +99,7 @@ describe("generate range", () => {
     expect(result).toMatchObject({ ok: true, fromKey: "2026-08-12", force: false });
   });
 
-  it("includes the earlier Pacific live date across UTC midnight but rejects history", () => {
+  it("allows historical gap-fill across UTC midnight", () => {
     const now = new Date("2026-08-13T06:00:00Z");
     const range = (from: string) =>
       resolveGenerateRange({
@@ -90,9 +113,26 @@ describe("generate range", () => {
 
     expect(range("2026-08-12")).toMatchObject({ ok: true, fromKey: "2026-08-12" });
     expect(range("2026-08-11")).toMatchObject({
-      ok: false,
-      error: expect.stringContaining("earliest live date (2026-08-12)"),
+      ok: true,
+      fromKey: "2026-08-11",
     });
+  });
+
+  it("allows the failed historical backfill but rejects force and oversized ranges", () => {
+    const input = {
+      force: false,
+      daysAhead: 1,
+      from: "2026-11-22",
+      to: "2026-11-30",
+      todayKey: "2026-11-30",
+      now: new Date("2026-11-30T03:19:00Z"),
+    };
+    const result = resolveGenerateRange(input);
+    expect(result).toMatchObject({ ok: true, force: false, allowLiveDates: false });
+    if (result.ok) expect(result.dateKeys).toHaveLength(9);
+    expect(resolveGenerateRange({ ...input, force: true })).toMatchObject({ ok: false });
+    expect(resolveGenerateRange({ ...input, from: "2026-11-17" })).toMatchObject({ ok: true });
+    expect(resolveGenerateRange({ ...input, from: "2026-11-16" })).toMatchObject({ ok: false });
   });
 
   it("requires explicit ranges to start after live dates", () => {

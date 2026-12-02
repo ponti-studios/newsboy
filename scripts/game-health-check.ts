@@ -4,7 +4,7 @@ import { closeDb } from "~/lib/infrastructure/db";
 
 import { getDateKey } from "../src/lib/puzzle/date";
 import { getErrorMessage } from "../src/lib/errors";
-import { getActiveGames } from "../src/lib/data/games.server";
+import { getGamesForGeneration } from "../src/lib/data/games.server";
 import { countInventoryForRange, loadPuzzleForDate } from "../src/lib/data/puzzles.server";
 import { createLogger } from "../src/lib/logger.server";
 import { GAME_READY_INVENTORY_DAYS } from "../src/lib/generation/candidate-validation";
@@ -23,13 +23,14 @@ export function computeHealthStatus(
   inventoryDepth: number,
   hasTodayPuzzle: boolean,
   hasAnyPuzzle: boolean,
+  requiresToday = true,
 ): HealthResult {
   const issues: string[] = [];
 
   if (!hasAnyPuzzle) {
     issues.push("no puzzles in database");
   }
-  if (!hasTodayPuzzle) {
+  if (requiresToday && !hasTodayPuzzle) {
     issues.push("no puzzle for today");
   }
   if (inventoryDepth < 1) {
@@ -51,8 +52,8 @@ async function main() {
     timestamp: now.toISOString(),
   });
 
-  const games = await getActiveGames();
-  if (games.length === 0) throw new Error("No active games found");
+  const games = await getGamesForGeneration();
+  if (games.length === 0) throw new Error("No eligible games found");
   let degraded = false;
   for (const game of games) {
     const [todaysPuzzle, inventoryDepth] = await Promise.all([
@@ -63,6 +64,7 @@ async function main() {
       inventoryDepth,
       !!todaysPuzzle,
       !!todaysPuzzle || inventoryDepth > 0,
+      game.active,
     );
     if (result.status !== "OK") degraded = true;
     for (const issue of result.issues) {
@@ -73,6 +75,8 @@ async function main() {
         event: "health.game.completed",
         game: game.slug,
         status: result.status,
+        active: game.active,
+        activationPending: game.activationPending,
         hasTodaysPuzzle: !!todaysPuzzle,
         inventoryDepth,
       },
@@ -83,6 +87,8 @@ async function main() {
     {
       event: "health.run.completed",
       gameCount: games.length,
+      activeCount: games.filter((game) => game.active).length,
+      launchPendingCount: games.filter((game) => !game.active).length,
       status: degraded ? "DEGRADED" : "OK",
       durationMs: Date.now() - startedAt,
     },
