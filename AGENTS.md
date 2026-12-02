@@ -1,7 +1,11 @@
 # Newsboy Agent Rules
 
-This repository owns the Newsboy app, its GitHub workflows, and its Railway
-service configuration.
+This repository owns the Newsboy app, its GitHub workflows, and its Fly
+configuration for the existing `newsboy` app.
+
+- `Fly Deploy` runs only after CI passes on `main`, and deploys the exact commit
+  that CI checked. Use an app-scoped Fly deploy token in the GitHub Actions
+  secret `FLY_API_TOKEN`; never print or commit its value.
 
 ## Cross-repository ownership
 
@@ -10,8 +14,9 @@ service configuration.
   workspace paths or Git subdirectory packages.
 - Labs continues to run the production migration job for the shared `labs`
   PostgreSQL schema. Keep the Newsboy migration journal, SQL, and snapshots in
-  sync with Labs' migration history so Railway's pre-deploy hash check remains
-  valid. Newsboy deployment verifies migration state; it never applies DDL.
+  sync with Labs' migration history so Fly's release-command migration check
+  remains valid. Newsboy deployment verifies migration state; it never applies
+  DDL.
 - Before changing a database, environment, auth, route ownership, or deployment
   boundary, read the [Labs core development flows](https://github.com/ponti-studios/labs/blob/main/docs/operations/core-development-flows.md),
   [deployment and routing lessons](https://github.com/ponti-studios/labs/blob/main/docs/operations/deployment-and-routing.md),
