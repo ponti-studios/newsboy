@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { BRAND_NAME } from "~/config/brand";
+import { TopicIcon } from "./topic-icon";
 
 export interface NavigationGame {
   slug: string;
@@ -75,6 +76,7 @@ export function NewsboyNavigation({
               className="border-navigation/18 bg-navigation/10 text-navigation hover:bg-navigation/18 inline-flex min-h-9 items-center gap-2 rounded-xl border px-2.5 py-2 text-sm leading-none font-semibold"
               aria-label={hasSelectedGame ? `Current game: ${currentGame?.name}` : "Choose a game"}
             >
+              {currentGame && <TopicIcon slug={currentGame.slug} className="size-6 shrink-0" />}
               <span>{currentGame?.name ?? "Games"}</span>
               <span aria-hidden="true">
                 <LucideChevronDown className="size-4" />
@@ -94,8 +96,9 @@ export function NewsboyNavigation({
                       setIsGameMenuOpen(false);
                       void navigate(`/${game.slug}`);
                     }}
-                    className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex w-full flex-col items-start gap-0.5 rounded-lg bg-transparent p-2.5 text-left"
+                    className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex w-full items-center gap-2.5 rounded-lg bg-transparent p-2.5 text-left"
                   >
+                    <TopicIcon slug={game.slug} className="size-6 shrink-0" />
                     <span>{game.name}</span>
                   </button>
                 ))}
