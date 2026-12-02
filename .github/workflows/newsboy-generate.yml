@@ -58,15 +58,12 @@ jobs:
         with:
           node-version: "24.14.1"
           cache: "pnpm"
-
-      - name: authenticate-github-packages
-        env:
-          GH_PACKAGES_TOKEN: ${{ github.token }}
-        run: |
-          echo "@ponti-studios:registry=https://npm.pkg.github.com" >> ~/.npmrc
-          echo "//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}" >> ~/.npmrc
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@ponti-studios"
 
       - name: install-dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
