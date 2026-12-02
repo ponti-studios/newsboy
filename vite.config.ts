@@ -24,9 +24,13 @@ export default defineConfig(({ isSsrBuild }) => ({
       : []),
   ],
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "~": path.resolve(import.meta.dirname, "./src"),
     },
+  },
+  ssr: {
+    noExternal: ["@ponti-studios/ui"],
   },
   build: {
     cssMinify: "esbuild",
