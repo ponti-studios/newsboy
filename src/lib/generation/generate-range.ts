@@ -49,7 +49,7 @@ export type GenerateRange =
 /**
  * True when DATABASE_URL points at a loopback host — the only databases this
  * script ever runs against that are safe to mutate without live-date
- * protection. Everywhere else (Railway, CI, remote hosts) returns false.
+ * protection. Everywhere else (Fly, CI, remote hosts) returns false.
  */
 export function isDisposableDatabase(
   databaseUrl: string = process.env.DATABASE_URL ?? "",

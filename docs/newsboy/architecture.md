@@ -186,7 +186,7 @@ also gives yesterday's puzzle a one-day grace period.
 
 ## Admin console
 
-`/admin` (`src/routes/admin.*`) is an authenticated operator surface, `noindex`, no public nav. Access requires a signed-in Hominem user whose email is on the `GAME_ADMIN_EMAILS` allowlist, enforced when `NODE_ENV === "production"` or on Railway (`lib/admin/auth.ts`). Every operator write goes through `recordAdminAction` into `admin_actions` — an audit trail.
+`/admin` (`src/routes/admin.*`) is an authenticated operator surface, `noindex`, no public nav. Access requires a signed-in Hominem user whose email is on the `GAME_ADMIN_EMAILS` allowlist, enforced in production (`lib/admin/auth.ts`). Every operator write goes through `recordAdminAction` into `admin_actions` — an audit trail.
 
 Generation is a persisted run before it is a puzzle. An operator can use
 inventory, feeds, selected articles, RSS previews, or fixtures; candidates
@@ -218,7 +218,7 @@ run, which gives the normal workflow notification path a clear signal.
 
 Structured logs use scoped event names such as `ingest.*`,
 `generate.puzzle.created`, `generate.attempt.failed`, and `health.*`. Local
-TTY output is readable and pretty; CI and Railway receive lean JSON logs with
+TTY output is readable and pretty; CI and production receive lean JSON logs with
 durations where they matter. `LOG_LEVEL=debug` enables candidate detail.
 
 ## A few useful limits

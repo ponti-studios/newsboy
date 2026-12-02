@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.10
+
 ARG NODE_VERSION=24-bookworm-slim
 
 FROM node:${NODE_VERSION} AS base
@@ -14,7 +16,12 @@ ARG NEWSBOY_APP_URL
 ENV NEWSBOY_APP_URL=$NEWSBOY_APP_URL
 
 COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
-RUN pnpm install --frozen-lockfile --config.minimum-release-age=0
+RUN --mount=type=secret,id=NODE_AUTH_TOKEN,required=true \
+    npmrc="$(mktemp)" && \
+    trap 'rm -f "$npmrc"' EXIT && \
+    printf '@ponti-studios:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' \
+      "$(cat /run/secrets/NODE_AUTH_TOKEN)" > "$npmrc" && \
+    NPM_CONFIG_USERCONFIG="$npmrc" pnpm install --frozen-lockfile --config.minimum-release-age=0
 COPY . .
 RUN pnpm build
 RUN pnpm prune --prod

@@ -17,7 +17,7 @@ function firstForwardedValue(request: Request, name: string): string | null {
  * `fetch` need their own guard.
  *
  * A browser POST must carry an `Origin` header whose scheme+host match the
- * origin it was sent to. Behind a TLS-terminating reverse proxy (Railway,
+ * origin it was sent to. Behind a TLS-terminating reverse proxy (Fly Proxy,
  * Cloudflare) the origin server sees plain HTTP, so the scheme inside
  * `request.url` differs from the `https://` Origin the browser actually sent.
  * Rebuild the externally visible origin from the `x-forwarded-proto` /
