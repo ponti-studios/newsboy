@@ -17,14 +17,19 @@ ENV NEWSBOY_APP_URL=$NEWSBOY_APP_URL
 
 COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 RUN --mount=type=secret,id=NODE_AUTH_TOKEN,required=true \
-    npmrc="$(mktemp)" && \
+    npmrc=/tmp/newsboy-npmrc && \
     trap 'rm -f "$npmrc"' EXIT && \
     printf '@ponti-studios:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' \
       "$(cat /run/secrets/NODE_AUTH_TOKEN)" > "$npmrc" && \
     NPM_CONFIG_USERCONFIG="$npmrc" pnpm install --frozen-lockfile --config.minimum-release-age=0
 COPY . .
-RUN pnpm build
-RUN pnpm prune --prod
+RUN --mount=type=secret,id=NODE_AUTH_TOKEN,required=true \
+    npmrc=/tmp/newsboy-npmrc && \
+    trap 'rm -f "$npmrc"' EXIT && \
+    printf '@ponti-studios:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' \
+      "$(cat /run/secrets/NODE_AUTH_TOKEN)" > "$npmrc" && \
+    NPM_CONFIG_USERCONFIG="$npmrc" pnpm build && \
+    NPM_CONFIG_USERCONFIG="$npmrc" pnpm prune --prod
 
 FROM node:${NODE_VERSION} AS runner
 
