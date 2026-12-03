@@ -79,7 +79,7 @@
     color 420ms var(--game-ease-in-out);
 }
 
-.error {
+.tile.error {
   --game-tile-letter: var(--color-feedback-error-text);
   border-color: var(--color-feedback-error-border);
 }

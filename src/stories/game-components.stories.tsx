@@ -5,7 +5,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { GameHeader, GameResult, GuessGrid, HowToPlaySheet, StatsSheet } from "../components/game";
 import { OnscreenKeyboard } from "../components/keyboard/onscreen-keyboard";
 import { GAME_ANSWER_LENGTH, type GameGuess } from "../lib/puzzle";
-import { TILE_REVEAL_STEP_MS } from "../hooks/use-animation";
+import { TILE_REVEAL_STEP_MS, useAnimation } from "../hooks/use-animation";
 import { errorGame, failedGame, gameState, guesses, puzzle, solvedGame, stats } from "./fixtures";
 
 const meta = { title: "Game/Components", parameters: { layout: "padded" } } satisfies Meta;
@@ -232,6 +232,34 @@ function TypingErrorDemo() {
 
 export const TypingError: Story = {
   render: () => <TypingErrorDemo />,
+};
+
+function InvalidWordFeedbackDemo() {
+  const animation = useAnimation();
+  const game = gameState({
+    currentGuess: "DRAMA",
+    errorMessage: animation.errorMessage,
+    errorCode: animation.errorCode,
+    hasError: animation.hasError,
+    isShaking: animation.isShaking,
+    shakeToken: animation.shakeToken,
+  });
+
+  return (
+    <div style={{ display: "grid", gap: "1rem", justifyItems: "center" }}>
+      <GuessGrid game={game} />
+      <button
+        type="button"
+        onClick={() => animation.animateError("Not in word list", true, "not-in-word-list")}
+      >
+        Submit invalid word
+      </button>
+    </div>
+  );
+}
+
+export const InvalidWordFeedback: Story = {
+  render: () => <InvalidWordFeedbackDemo />,
 };
 
 export const Header: Story = {
