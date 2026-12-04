@@ -1,12 +1,5 @@
 .shell {
   position: relative;
-  /* Shared with how-to-play-sheet.module.css's .trigger, which is an
-     absolutely positioned descendant of .shell and inherits these — one
-     source of truth for the help icon's footprint, so the conditional
-     panels below that reserve clearance for it can never drift out of
-     sync with the icon's actual size/position. */
-  --game-help-trigger-size: 2.25rem;
-  --game-help-trigger-inset: calc(var(--spacing) * 4);
   margin: 0 auto;
   display: flex;
   width: 100%;
@@ -18,17 +11,6 @@
   padding-inline: calc(var(--spacing) * 4);
   padding-top: calc(var(--spacing) * 2);
   padding-bottom: calc(var(--game-safe-bottom) + calc(var(--spacing) * 46));
-}
-
-/* .offlineBanner and .clue can render as the shell's first flow child, at
-   the same vertical position as the absolutely positioned help trigger
-   (how-to-play-sheet.module.css) — reserve clearance on that side so their
-   content never renders underneath it. */
-.offlineBanner,
-.clue {
-  padding-right: calc(
-    var(--game-help-trigger-size) + var(--game-help-trigger-inset) + var(--spacing) * 2
-  );
 }
 
 .offlineBanner {

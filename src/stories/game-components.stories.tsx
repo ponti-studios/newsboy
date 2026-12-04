@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { GameHeader, GameResult, GuessGrid, HowToPlaySheet, StatsSheet } from "../components/game";
+import { GameResult, GuessGrid, HowToPlaySheet, StatsSheet } from "../components/game";
 import { OnscreenKeyboard } from "../components/keyboard/onscreen-keyboard";
 import { GAME_ANSWER_LENGTH, type GameGuess } from "../lib/puzzle";
 import { TILE_REVEAL_STEP_MS, useAnimation } from "../hooks/use-animation";
@@ -260,10 +260,6 @@ function InvalidWordFeedbackDemo() {
 
 export const InvalidWordFeedback: Story = {
   render: () => <InvalidWordFeedbackDemo />,
-};
-
-export const Header: Story = {
-  render: () => <GameHeader dateKey="2026-08-12" />,
 };
 
 function ResultStory({ game }: { game: typeof solvedGame }) {

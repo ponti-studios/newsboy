@@ -22,7 +22,7 @@ The route handles four classes of submission failure:
 - not in the word list (server round trip),
 - a network/server failure on the validation round trip.
 
-The first three all pair an inline error message (rendered in an `aria-live` region, not a toast component) with a shake on the active row. The network-failure case shows the same inline error message but does not shake. That consistency across the common cases teaches the rules quickly and keeps error handling from becoming its own interface.
+Short or repeated guesses pair an inline error message (rendered in an `aria-live` region, not a toast component) with a shake on the active row. A guess that is not in the word list shakes the active row without an inline message. Network failures show an inline error message but do not shake.
 
 ## The board had to behave well on real keyboards and soft keyboards
 
