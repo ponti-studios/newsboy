@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Newsboy nav exploration</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #171714;
+        --nav: #1d1d19;
+        --card: #2b2b25;
+        --ink: #fff;
+        --muted: #aaa79f;
+        --line: #484843;
+        --accent: #ec2166;
+        --radius: 1rem;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 38px clamp(18px, 4vw, 64px) 64px;
+        background: var(--page);
+        color: var(--ink);
+        font: 500 15px/1.45 system-ui, sans-serif;
+      }
+      main { max-width: 1100px; margin: 0 auto; }
+      h1 { margin: 0; font-size: 1.5rem; letter-spacing: -.03em; }
+      .intro { margin: 5px 0 30px; color: var(--muted); }
+      .option { margin-top: 28px; }
+      .option-head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .number { color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; }
+      h2 { margin: 0; font-size: 1rem; letter-spacing: -.01em; }
+      .note { margin: 3px 0 12px 34px; color: var(--muted); font-size: .82rem; }
+      .stage {
+        min-height: 168px;
+        padding: 22px;
+        border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+        border-radius: 20px;
+        background:
+          radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--card) 56%, transparent), transparent 72%),
+          color-mix(in srgb, var(--page) 88%, #000);
+      }
+      .masthead, .pressbar, .edition {
+        position: relative;
+        display: flex;
+        align-items: center;
+        color: var(--ink);
+      }
+      .wordmark { font-size: 1.05rem; font-weight: 950; font-style: italic; letter-spacing: -.07em; text-transform: uppercase; white-space: nowrap; }
+      .wordmark span { color: var(--accent); }
+      .game, .action, .icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: inherit;
+        text-decoration: none;
+      }
+      .game {
+        gap: 9px;
+        min-height: 38px;
+        padding: 0 12px;
+        border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+        border-radius: 11px;
+        background: color-mix(in srgb, var(--ink) 7%, transparent);
+        font-weight: 650;
+      }
+      .topic-mark { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 5px; background: var(--card); font-size: 11px; }
+      .date { color: var(--muted); font-size: .71rem; font-variant-numeric: tabular-nums; letter-spacing: .1em; white-space: nowrap; }
+      .action { min-height: 36px; padding: 0 11px; border-radius: 9px; color: var(--muted); font-size: .8rem; }
+      .icon {
+        width: 36px; height: 36px; flex: none;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--muted);
+      }
+      .icon:hover { background: var(--card); color: var(--ink); }
+      svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+      /* 1 — printed broadsheet */
+      .masthead {
+        min-height: 86px;
+        justify-content: space-between;
+        padding: 17px 20px;
+        border-top: 3px double color-mix(in srgb, var(--ink) 38%, transparent);
+        border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+        background: var(--nav);
+      }
+      .masthead .brand { display: grid; gap: 1px; }
+      .masthead .wordmark { font-size: 1.35rem; }
+      .masthead .tag { color: var(--muted); font-size: .58rem; letter-spacing: .18em; text-transform: uppercase; }
+      .masthead .center { display: flex; align-items: center; gap: 13px; }
+      .masthead .right { display: flex; align-items: center; gap: 5px; }
+      .masthead .edition-date { position: absolute; top: -11px; left: 50%; padding: 0 10px; transform: translateX(-50%); background: var(--nav); }
+
+      /* 2 — compact press pass */
+      .pressbar {
+        min-height: 64px;
+        gap: 8px;
+        padding: 9px 11px 9px 17px;
+        border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+        border-radius: 18px;
+        background: var(--nav);
+        box-shadow: 0 9px 28px #0003;
+      }
+      .pressbar .game {
+        min-height: 38px;
+        padding: 0 12px;
+        border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--ink) 7%, transparent);
+        color: var(--ink);
+        font-size: .8rem;
+        font-weight: 650;
+      }
+      .pressbar .date { margin-left: auto; }
+      .pressbar .tools { display: flex; align-items: center; gap: 8px; padding-left: 11px; border-left: 1px solid var(--line); }
+      .pressbar .icon { border: 0; background: transparent; }
+      .pressbar .sign { margin-left: 0; }
+
+      /* 3 — edition ledger */
+      .edition {
+        align-items: stretch;
+        min-height: 106px;
+        padding: 17px 20px;
+        border-left: 4px solid var(--accent);
+        border-radius: 3px var(--radius) var(--radius) 3px;
+        background: var(--nav);
+      }
+      .edition .brand { display: flex; flex-direction: column; justify-content: center; width: 150px; border-right: 1px solid var(--line); }
+      .edition .brand small { color: var(--muted); font-size: .57rem; letter-spacing: .14em; text-transform: uppercase; }
+      .edition .current { display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 0 22px; }
+      .edition .kicker { color: var(--muted); font-size: .6rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+      .edition .game-title { display: flex; align-items: baseline; gap: 11px; margin-top: 2px; font-size: 1.15rem; font-weight: 700; letter-spacing: -.03em; }
+      .edition .tools { display: flex; align-items: center; gap: 6px; }
+      .edition .date { align-self: center; padding: 0 13px; }
+
+      @media (max-width: 620px) {
+        body { padding-inline: 14px; }
+        .stage { padding: 13px; }
+        .masthead { flex-wrap: wrap; gap: 14px; padding: 18px 12px; }
+        .masthead .edition-date { display: none; }
+        .masthead .center { order: 3; width: 100%; justify-content: space-between; }
+        .masthead .right { margin-left: auto; }
+        .masthead .right .action { display: none; }
+        .pressbar { gap: 7px; padding-left: 10px; }
+        .pressbar .wordmark { font-size: .82rem; }
+        .pressbar .date { display: none; }
+        .pressbar .tools { margin-left: auto; }
+        .pressbar .sign { display: none; }
+        .edition { min-height: 90px; padding: 12px; }
+        .edition .brand { width: 96px; }
+        .edition .current { padding: 0 10px; }
+        .edition .date { display: none; }
+        .edition .tools { gap: 2px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Three ways to give the nav more character</h1>
+      <p class="intro">Same Newsboy tools, three different front-page instincts. Pick the direction that feels most like the product.</p>
+
+      <section class="option">
+        <div class="option-head"><span class="number">01</span><h2>The Broadsheet</h2></div>
+        <p class="note">A proper newspaper masthead: brand first, edition dateline, game and utilities on a ruled second line.</p>
+        <div class="stage">
+          <header class="masthead">
+            <div class="brand"><div class="wordmark">News<span>Boy</span></div><div class="tag">The daily word paper</div></div>
+            <div class="date edition-date">MONDAY · 23 NOV 2026</div>
+            <div class="center">
+              <a class="game" href="#"><span class="topic-mark">▣</span> Reality <span aria-hidden="true">⌄</span></a>
+              <span class="date">EDITION 01 · 2026</span>
+            </div>
+            <div class="right">
+              <a class="icon" href="#" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-.9 1.1-2.1 1.3-2.1 3"/><path d="M12 17.5h.01"/></svg></a>
+              <a class="icon" href="#" aria-label="History" title="History"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></a>
+              <a class="icon" href="#" aria-label="Sign in" title="Sign in"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg></a>
+            </div>
+          </header>
+        </div>
+      </section>
+
+      <section class="option">
+        <div class="option-head"><span class="number">02</span><h2>The Press Pass</h2></div>
+        <p class="note">A compact, touchable control bar: topic selector and edition lead; Help and History sit together as a tool cluster.</p>
+        <div class="stage">
+          <header class="pressbar">
+            <div class="wordmark">News<span>Boy</span></div>
+            <span class="date">MON · 23 NOV</span>
+            <div class="tools">
+              <a class="icon" href="#" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-.9 1.1-2.1 1.3-2.1 3"/><path d="M12 17.5h.01"/></svg></a>
+              <a class="icon" href="#" aria-label="History" title="History"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></a>
+            </div>
+            <a class="icon sign" href="#" aria-label="Sign in" title="Sign in"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></svg></a>
+            <a class="game" href="#"><span class="topic-mark">▣</span> Reality <span aria-hidden="true">⌄</span></a>
+          </header>
+        </div>
+      </section>
+
+      <section class="option">
+        <div class="option-head"><span class="number">03</span><h2>The Edition Ledger</h2></div>
+        <p class="note">An asymmetric front page: the brand is a quiet imprint, while today’s game and date become the headline.</p>
+        <div class="stage">
+          <header class="edition">
+            <div class="brand"><div class="wordmark">News<span>Boy</span></div><small>Today’s edition</small></div>
+            <div class="current">
+              <span class="kicker">Daily word puzzle</span>
+              <div class="game-title">Reality <span class="date">MON · 23 NOV 2026</span></div>
+            </div>
+            <div class="tools">
+              <a class="icon" href="#" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-.9 1.1-2.1 1.3-2.1 3"/><path d="M12 17.5h.01"/></svg></a>
+              <a class="icon" href="#" aria-label="History" title="History"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></a>
+            </div>
+          </header>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

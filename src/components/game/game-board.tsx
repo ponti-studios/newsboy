@@ -16,7 +16,6 @@ import styles from "./game-board.module.css";
 import { GameResult } from "./game-result";
 import { GameTile } from "./game-tile";
 import { GuessGrid } from "./guess-grid";
-import { HowToPlaySheet } from "./how-to-play-sheet";
 import { useGame } from "../../hooks/use-game";
 import { usePlayerStats } from "../../hooks/use-player-stats";
 import { useShare } from "../../hooks/use-share";
@@ -117,8 +116,6 @@ export function GameBoard({
         </div>
       )}
 
-      <HowToPlaySheet />
-
       {shouldShowClue && (
         <div className={styles.clue}>
           <p className={styles.clueLabel}>Final clue</p>
@@ -126,7 +123,7 @@ export function GameBoard({
         </div>
       )}
 
-      <GuessGrid game={game} dateKey={puzzle.dateKey} />
+      <GuessGrid game={game} />
 
       <GameResult
         game={game}

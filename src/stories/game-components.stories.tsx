@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { GameHeader, GameResult, GuessGrid, HowToPlaySheet, StatsSheet } from "../components/game";
+import { GameResult, GuessGrid, HowToPlaySheet, StatsSheet } from "../components/game";
 import { OnscreenKeyboard } from "../components/keyboard/onscreen-keyboard";
 import { GAME_ANSWER_LENGTH, type GameGuess } from "../lib/puzzle";
-import { TILE_REVEAL_STEP_MS } from "../hooks/use-animation";
+import { TILE_REVEAL_STEP_MS, useAnimation } from "../hooks/use-animation";
 import { errorGame, failedGame, gameState, guesses, puzzle, solvedGame, stats } from "./fixtures";
 
 const meta = { title: "Game/Components", parameters: { layout: "padded" } } satisfies Meta;
@@ -234,8 +234,32 @@ export const TypingError: Story = {
   render: () => <TypingErrorDemo />,
 };
 
-export const Header: Story = {
-  render: () => <GameHeader dateKey="2026-08-12" />,
+function InvalidWordFeedbackDemo() {
+  const animation = useAnimation();
+  const game = gameState({
+    currentGuess: "DRAMA",
+    errorMessage: animation.errorMessage,
+    errorCode: animation.errorCode,
+    hasError: animation.hasError,
+    isShaking: animation.isShaking,
+    shakeToken: animation.shakeToken,
+  });
+
+  return (
+    <div style={{ display: "grid", gap: "1rem", justifyItems: "center" }}>
+      <GuessGrid game={game} />
+      <button
+        type="button"
+        onClick={() => animation.animateError("Not in word list", true, "not-in-word-list")}
+      >
+        Submit invalid word
+      </button>
+    </div>
+  );
+}
+
+export const InvalidWordFeedback: Story = {
+  render: () => <InvalidWordFeedbackDemo />,
 };
 
 function ResultStory({ game }: { game: typeof solvedGame }) {

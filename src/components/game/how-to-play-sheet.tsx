@@ -1,26 +1,21 @@
 import { CircleHelp } from "lucide-react";
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../primitives";
+import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../primitives";
 import styles from "./how-to-play-sheet.module.css";
 
-/**
- * The help icon is absolutely positioned (see .trigger) so it never
- * contributes to `.shell`'s layout height, unlike the `<details>` block it
- * replaced, which always reserved space for its summary row.
- */
 export function HowToPlaySheet() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label="How to play"
-          className={styles.trigger}
           data-testid="how-to-play-trigger"
           title="How to play"
-          type="button"
         >
           <CircleHelp aria-hidden="true" size={18} strokeWidth={2.25} />
-        </button>
+        </Button>
       </SheetTrigger>
       <SheetContent data-testid="how-to-play-sheet">
         <SheetHeader>

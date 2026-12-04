@@ -62,13 +62,13 @@ export function OnscreenKeyboard({
             <button
               className={cn(keyClass("action", "action"), disabled && styles.disabled)}
               disabled={disabled}
-              aria-label={keyLabel("Enter", "action")}
-              data-testid="keyboard-key-enter"
+              aria-label={keyLabel("Backspace", "action")}
+              data-testid="keyboard-key-backspace"
               tabIndex={readOnly ? -1 : undefined}
-              onClick={onEnter ? () => onEnter() : undefined}
+              onClick={onBackspace ? () => onBackspace() : undefined}
               type="button"
             >
-              Enter
+              ⌫
             </button>
           )}
           {row.split("").map((letter) => (
@@ -92,13 +92,13 @@ export function OnscreenKeyboard({
             <button
               className={cn(keyClass("action", "action"), disabled && styles.disabled)}
               disabled={disabled}
-              aria-label={keyLabel("Backspace", "action")}
-              data-testid="keyboard-key-backspace"
+              aria-label={keyLabel("Enter", "action")}
+              data-testid="keyboard-key-enter"
               tabIndex={readOnly ? -1 : undefined}
-              onClick={onBackspace ? () => onBackspace() : undefined}
+              onClick={onEnter ? () => onEnter() : undefined}
               type="button"
             >
-              ⌫
+              Enter
             </button>
           )}
         </div>
