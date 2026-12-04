@@ -7,12 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ponti-studios/ui/overlays";
-import {
-  History as HistoryIcon,
-  LogIn,
-  LucideChevronDown,
-  Menu as MenuIcon,
-} from "lucide-react";
+import { History as HistoryIcon, LogIn, LucideChevronDown, Menu as MenuIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useMatches, useNavigate } from "react-router";
 
