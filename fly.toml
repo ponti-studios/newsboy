@@ -1,12 +1,12 @@
 app = "newsboy"
-primary_region = "sjc"
+primary_region = "ams"
 
 [env]
   PORT = "3000"
   NODE_ENV = "production"
   NEWSBOY_APP_URL = "https://newsboy.ponti.io"
   HOMINEM_API_URL = "https://api.ponti.io"
-  HOMINEM_INTERNAL_API_URL = "http://hominem-api.internal:4040"
+  HOMINEM_INTERNAL_API_URL = "http://hominem-api-eu.internal:4040"
 
 [build.args]
   NEWSBOY_APP_URL = "https://newsboy.ponti.io"
@@ -17,9 +17,9 @@ primary_region = "sjc"
 [http_service]
   internal_port = 3000
   force_https = true
-  auto_stop_machines = "off"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
   [[http_service.checks]]
     method = "GET"
     path = "/healthz"
