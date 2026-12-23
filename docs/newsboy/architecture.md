@@ -195,9 +195,18 @@ publishing goes through `lib/admin/publish.ts`. Every operator write lands in
 `admin_actions`. Player attempts are in `games_attempts`; replacing a played
 puzzle snapshots its earlier version in `game_puzzle_revisions`.
 
+## Word Scramble
+
+`/scramble` is a second daily game that does not use topics, feeds, generation,
+or the database. Its puzzles are checked in at
+`lib/scramble/puzzles.server.ts`, one per date in the player's timezone, and
+repeat once the list runs out. Editing the list's length changes which puzzle a
+date gets. Answers stay on the server; progress is saved on the device only.
+
 ## API surface
 
 - `GET /api/games` — active game list.
+- `POST /api/scramble/check` — check a Word Scramble word or final answer.
 - `POST /api/events` — privacy-limited first-party game funnel events; answers,
   guesses, and clue text are never accepted.
 - `/admin/analytics` — 45-day topic/source funnel, solve, share, and next-day

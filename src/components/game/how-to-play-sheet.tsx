@@ -3,7 +3,7 @@ import { CircleHelp } from "lucide-react";
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../primitives";
 import styles from "./how-to-play-sheet.module.css";
 
-export function HowToPlaySheet() {
+export function HowToPlaySheet({ isScramble = false }: { isScramble?: boolean }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -21,15 +21,30 @@ export function HowToPlaySheet() {
         <SheetHeader>
           <SheetTitle>How to play</SheetTitle>
         </SheetHeader>
-        <p className={styles.body}>
-          Guess the five-letter answer from today&apos;s news story in six tries. Each guess shows
-          which letters match and where they belong. Your final clue appears before your last guess.
-        </p>
-        <p className={styles.body}>
-          There&apos;s one shared puzzle per topic each day. You can play without an account; this
-          device saves your progress. Newsboy uses AI to draft puzzles from current stories and runs
-          automated checks before publication.
-        </p>
+        {isScramble ? (
+          <>
+            <p className={styles.body}>
+              Unscramble four words. The letters in the marked boxes, rearranged, spell the answer
+              to the clue.
+            </p>
+            <p className={styles.body}>
+              There&apos;s one shared scramble each day. This device saves your progress.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className={styles.body}>
+              Guess the five-letter answer from today&apos;s news story in six tries. Each guess
+              shows which letters match and where they belong. Your final clue appears before your
+              last guess.
+            </p>
+            <p className={styles.body}>
+              There&apos;s one shared puzzle per topic each day. You can play without an account;
+              this device saves your progress. Newsboy uses AI to draft puzzles from current stories
+              and runs automated checks before publication.
+            </p>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );

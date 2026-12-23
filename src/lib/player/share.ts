@@ -43,3 +43,13 @@ export function buildGameShareText(
     shareUrl,
   ].join("\n");
 }
+
+/** Spoiler-free: the date and link only, never words or the final answer. */
+export function buildScrambleShareText(dateKey: string, origin: string): string {
+  return [
+    `${BRAND_NAME} · 🔤 Word Scramble · ${formatShareDate(new Date(`${dateKey}T00:00:00Z`))}`,
+    "Solved",
+    "",
+    `${origin.replace(/\/$/, "")}/scramble?src=share`,
+  ].join("\n");
+}

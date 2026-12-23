@@ -14,6 +14,7 @@ import { Link, useLocation, useMatches, useNavigate } from "react-router";
 import { BRAND_NAME } from "~/config/brand";
 import { HowToPlaySheet } from "~/components/game/how-to-play-sheet";
 import { Button } from "~/components/primitives";
+import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import { TopicIcon } from "./topic-icon";
 
 const navActionClass =
@@ -37,7 +38,7 @@ export function getCurrentGame(pathname: string, games: readonly NavigationGame[
 }
 
 export function NewsboyNavigation({
-  games,
+  games: topicGames,
   signedIn,
   canAccessAdmin,
   loginUrl,
@@ -46,6 +47,7 @@ export function NewsboyNavigation({
   const navigate = useNavigate();
   const matches = useMatches();
   const [isGameMenuOpen, setIsGameMenuOpen] = useState(false);
+  const games = [...topicGames, { slug: SCRAMBLE_SLUG, name: SCRAMBLE_NAME }];
   const currentGame = getCurrentGame(location.pathname, games);
   const dateKey = matches.map(({ loaderData }) => puzzleDateKey(loaderData)).find(Boolean);
   const isHistory = location.pathname === "/history";
@@ -83,7 +85,7 @@ export function NewsboyNavigation({
         )}
 
         <div className="ml-auto flex items-center gap-2 border-l border-navigation/12 pl-2 sm:ml-auto">
-          <HowToPlaySheet />
+          <HowToPlaySheet isScramble={currentGame?.slug === SCRAMBLE_SLUG} />
           <div className="hidden items-center gap-2 sm:flex">
             <Button asChild variant="ghost" size="icon">
               <Link

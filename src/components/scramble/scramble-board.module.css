@@ -1,0 +1,144 @@
+.shell {
+  margin: 0 auto;
+  display: flex;
+  width: 100%;
+  max-width: 32rem;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4)
+    calc(var(--game-safe-bottom) + calc(var(--spacing) * 10));
+}
+
+.title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.4rem, 5vw, 1.85rem);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word,
+.final {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--game-radius);
+  background: var(--color-surface-card);
+  padding: calc(var(--spacing) * 4);
+}
+
+.word {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.word[data-correct="true"] {
+  border-color: var(--color-feedback-correct-accent);
+}
+
+.scramble {
+  font-weight: 900;
+  letter-spacing: 0.3em;
+}
+
+.boxes {
+  display: flex;
+  gap: var(--spacing);
+}
+
+.box {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+.box[data-marked="true"] {
+  border: 2px solid var(--color-feedback-present-accent);
+  border-radius: 50%;
+}
+
+.input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0.5rem 0.75rem;
+  /* 16px keeps iOS from zooming on focus. */
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.input:focus-visible,
+.submit:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: 2px;
+}
+
+.status {
+  min-width: 4.5rem;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.final {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  font-size: var(--text-sm);
+}
+
+.clue {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.125rem;
+}
+
+.extracted {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.35em;
+}
+
+.submit {
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--text-primary);
+  color: var(--color-surface-card);
+  padding: 0.625rem 1rem;
+  font-weight: 500;
+}
+
+.submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.message {
+  margin: 0;
+  min-height: 1.25rem;
+  color: var(--color-feedback-error-text);
+}
