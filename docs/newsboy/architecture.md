@@ -209,8 +209,9 @@ Generation only fills future dates and never overwrites one; `--force` and
 checked-in list in `lib/scramble/puzzles.server.ts`. Answers and the source
 headline stay on the server until solved; progress is saved on the device only.
 
-Production DDL for the table runs in Labs, so Labs needs the matching migration
-before this can deploy.
+Hominem owns production migrations, so it needs a matching migration that
+creates the table and records this repository's migration hash before this can
+deploy.
 
 ## API surface
 
