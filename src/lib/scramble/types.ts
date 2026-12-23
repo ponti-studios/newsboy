@@ -5,7 +5,14 @@ export interface ScrambleWord {
   positions: readonly number[];
 }
 
+/** The story a news-driven puzzle came from. It would spoil, so it is sent only on a win. */
+export interface ScrambleSource {
+  title: string;
+  url: string;
+}
+
 export interface ScramblePuzzle {
+  source?: ScrambleSource;
   clue: string;
   finalAnswer: string;
   words: readonly ScrambleWord[];
@@ -14,6 +21,9 @@ export interface ScramblePuzzle {
 /** What the browser is allowed to see. */
 export interface PublicScramblePuzzle {
   dateKey: string;
+  /** Changes if the date's puzzle does, so stale progress is not mixed in. */
+  id: string;
+  fromNews: boolean;
   clue: string;
   finalLength: number;
   words: { scramble: string; positions: readonly number[] }[];

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { action } from "../../routes/api.scramble.check";
 import { buildScrambleShareText } from "../player/share";
 import {
-  getScramblePuzzle,
+  getFallbackPuzzle,
   isScrambleSolved,
   isWordCorrect,
   toPublicScramble,
@@ -20,7 +20,7 @@ const dictionary = readFileSync(new URL("../../data/words/5.txt", import.meta.ur
   .map((word) => word.trim());
 
 const DATE = "2026-03-10";
-const puzzle = getScramblePuzzle(DATE);
+const puzzle = getFallbackPuzzle(DATE);
 const answers = puzzle.words.map((word) => word.answer);
 
 describe("scramble content", () => {
@@ -44,14 +44,14 @@ describe("scramble content", () => {
 
 describe("daily selection", () => {
   it("is stable for a date, changes the next day, and cycles", () => {
-    expect(getScramblePuzzle(DATE)).toBe(puzzle);
-    expect(getScramblePuzzle("2026-03-11")).not.toBe(puzzle);
-    expect(getScramblePuzzle("2026-01-01")).toBe(SCRAMBLE_PUZZLES[0]);
-    expect(getScramblePuzzle("2025-12-31")).toBe(SCRAMBLE_PUZZLES.at(-1));
+    expect(getFallbackPuzzle(DATE)).toBe(puzzle);
+    expect(getFallbackPuzzle("2026-03-11")).not.toBe(puzzle);
+    expect(getFallbackPuzzle("2026-01-01")).toBe(SCRAMBLE_PUZZLES[0]);
+    expect(getFallbackPuzzle("2025-12-31")).toBe(SCRAMBLE_PUZZLES.at(-1));
   });
 
   it("does not send answers to the browser", () => {
-    const serialized = JSON.stringify(toPublicScramble(DATE));
+    const serialized = JSON.stringify(toPublicScramble(DATE, puzzle));
     for (const secret of [...answers, puzzle.finalAnswer]) {
       expect(serialized).not.toContain(secret);
     }
@@ -60,15 +60,15 @@ describe("daily selection", () => {
 
 describe("answer checking", () => {
   it("checks words case-insensitively", () => {
-    expect(isWordCorrect(DATE, 0, answers[0].toLowerCase())).toBe(true);
-    expect(isWordCorrect(DATE, 0, "")).toBe(false);
+    expect(isWordCorrect(puzzle, 0, answers[0].toLowerCase())).toBe(true);
+    expect(isWordCorrect(puzzle, 0, "")).toBe(false);
   });
 
   it("completes only with every word and the final answer correct", () => {
-    expect(isScrambleSolved(DATE, answers, puzzle.finalAnswer)).toBe(true);
-    expect(isScrambleSolved(DATE, answers, "WRONG")).toBe(false);
-    expect(isScrambleSolved(DATE, answers, "")).toBe(false);
-    expect(isScrambleSolved(DATE, ["", ...answers.slice(1)], puzzle.finalAnswer)).toBe(false);
+    expect(isScrambleSolved(puzzle, answers, puzzle.finalAnswer)).toBe(true);
+    expect(isScrambleSolved(puzzle, answers, "WRONG")).toBe(false);
+    expect(isScrambleSolved(puzzle, answers, "")).toBe(false);
+    expect(isScrambleSolved(puzzle, ["", ...answers.slice(1)], puzzle.finalAnswer)).toBe(false);
   });
 
   const post = (body: unknown) =>
@@ -79,10 +79,13 @@ describe("answer checking", () => {
       }),
     } as never);
 
-  it("answers over the API and refuses future dates", async () => {
-    const ok = await post({ dateKey: DATE, index: 0, answer: answers[0] });
+  it("answers over the API, and refuses future dates and replaced puzzles", async () => {
+    const { id } = toPublicScramble(DATE, puzzle);
+    const stale = await post({ dateKey: DATE, id: "OLD", index: 0, answer: answers[0] });
+    expect(stale.status).toBe(409);
+    const ok = await post({ dateKey: DATE, id, index: 0, answer: answers[0] });
     expect(await ok.json()).toEqual({ correct: true });
-    expect((await post({ dateKey: "2999-01-01", index: 0, answer: "X" })).status).toBe(400);
+    expect((await post({ dateKey: "2999-01-01", id, index: 0, answer: "X" })).status).toBe(400);
     expect((await post(null)).status).toBe(400);
   });
 });

@@ -18,7 +18,7 @@ const PROMPT_CONTROL_MARKERS = [
   /\bassistant\s*:/i,
 ];
 
-function containsPromptControlText(value: string): boolean {
+export function containsPromptControlText(value: string): boolean {
   return PROMPT_CONTROL_MARKERS.some((marker) => marker.test(value));
 }
 

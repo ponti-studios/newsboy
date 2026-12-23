@@ -11,7 +11,7 @@ import {
 import { burstConfetti, flyLetter } from "../../lib/scramble/motion";
 import { formatDuration, takeAvailable, usedTiles } from "../../lib/scramble/play";
 import { extractLetters, normalizeLetters } from "../../lib/scramble/rules";
-import type { PublicScramblePuzzle } from "../../lib/scramble/types";
+import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
 import { ResultCard } from "./result-card";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
@@ -20,20 +20,21 @@ const OFFLINE_MESSAGE = "Couldn't check that. Try again when you're connected.";
 /** Card index of the final answer. */
 const FINAL = -1;
 
-async function check(body: object): Promise<boolean> {
+async function check(body: object): Promise<{ correct: boolean; source?: ScrambleSource }> {
   const response = await fetch("/api/scramble/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  // The date's puzzle was replaced since this page loaded.
+  if (response.status === 409) window.location.reload();
   if (!response.ok) throw new Error(`Scramble check failed: ${response.status}`);
-  const result = (await response.json()) as { correct: boolean };
-  return result.correct;
+  return (await response.json()) as { correct: boolean; source?: ScrambleSource };
 }
 
 export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
-  const { dateKey, words, finalLength } = puzzle;
-  const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(words.length));
+  const { dateKey, id, words, finalLength } = puzzle;
+  const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(id, words.length));
   const [isLoaded, setIsLoaded] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -60,14 +61,14 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const cue = (name: Cue) => playCue(name, muted);
 
   useEffect(() => {
-    const saved = loadLocalScramble(dateKey, words.length);
+    const saved = loadLocalScramble(dateKey, id, words.length);
     live.current = saved;
     setState(saved);
     setMuted(loadMuted());
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
-  }, [dateKey, words.length]);
+  }, [dateKey, id, words.length]);
 
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, state);
@@ -153,7 +154,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     if (value.length !== words[index].scramble.length) return;
 
     try {
-      const correct = await check({ dateKey, index, answer: value });
+      const { correct } = await check({ dateKey, id, index, answer: value });
       if (live.current.words[index] !== value || live.current.correct[index]) return;
       if (correct) solveWord(index);
       else miss(index);
@@ -164,14 +165,19 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
 
   const submitFinal = async (value: string) => {
     try {
-      const solved = await check({ dateKey, words: live.current.words, finalAnswer: value });
+      const { correct: solved, source } = await check({
+        dateKey,
+        id,
+        words: live.current.words,
+        finalAnswer: value,
+      });
       if (live.current.finalAnswer !== value || live.current.solved) return;
       if (!solved) {
         miss(FINAL);
         setMessage("Not quite. Try another arrangement.");
         return;
       }
-      update((prev) => ({ ...prev, solved: true }));
+      update((prev) => ({ ...prev, solved: true, ...(source ? { source } : {}) }));
       setFresh((prev) => [...prev, FINAL]);
       finalInput.current?.blur();
       cue("win");
@@ -256,6 +262,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         ))}
       </div>
       <p className={styles.intro}>
+        {puzzle.fromNews && <strong>From today&apos;s headlines. </strong>}
         Tap or type to unscramble each word. The circled letters drop into the final answer.
       </p>
 
@@ -418,6 +425,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         <ResultCard
           dateKey={dateKey}
           answer={state.finalAnswer}
+          source={state.source}
           elapsedMs={state.elapsedMs}
           misses={state.misses}
           onMessage={setMessage}

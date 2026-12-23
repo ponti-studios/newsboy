@@ -6,6 +6,7 @@ import { buildScrambleShareText } from "../../lib/player/share";
 import { addDaysToDateKey } from "../../lib/puzzle/date";
 import { isDateSolved } from "../../lib/scramble/local-scramble";
 import { countStreak, formatDuration } from "../../lib/scramble/play";
+import type { ScrambleSource } from "../../lib/scramble/types";
 import resultStyles from "../game/game-result.module.css";
 import styles from "./scramble-board.module.css";
 
@@ -20,12 +21,20 @@ function untilMidnight(): string {
 interface ResultCardProps {
   dateKey: string;
   answer: string;
+  source?: ScrambleSource;
   elapsedMs: number;
   misses: number;
   onMessage: (message: string) => void;
 }
 
-export function ResultCard({ dateKey, answer, elapsedMs, misses, onMessage }: ResultCardProps) {
+export function ResultCard({
+  dateKey,
+  answer,
+  source,
+  elapsedMs,
+  misses,
+  onMessage,
+}: ResultCardProps) {
   const [streak, setStreak] = useState(1);
   const [countdown, setCountdown] = useState(untilMidnight);
 
@@ -67,6 +76,14 @@ export function ResultCard({ dateKey, answer, elapsedMs, misses, onMessage }: Re
             <dd>{streak}</dd>
           </div>
         </dl>
+        {source && (
+          <p>
+            The story:{" "}
+            <a href={source.url} rel="noopener noreferrer" target="_blank">
+              {source.title}
+            </a>
+          </p>
+        )}
         <p>Next scramble in {countdown}.</p>
       </div>
       <div className={resultStyles.resultActions}>

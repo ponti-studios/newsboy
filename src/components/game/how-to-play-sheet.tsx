@@ -28,7 +28,8 @@ export function HowToPlaySheet({ isScramble = false }: { isScramble?: boolean })
               The circled letters, rearranged, spell the answer to the clue.
             </p>
             <p className={styles.body}>
-              There&apos;s one shared scramble each day. This device saves your progress.
+              There&apos;s one shared scramble each day, usually drawn from the news and drafted by
+              AI. This device saves your progress.
             </p>
           </>
         ) : (

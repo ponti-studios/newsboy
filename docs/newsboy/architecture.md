@@ -197,11 +197,20 @@ puzzle snapshots its earlier version in `game_puzzle_revisions`.
 
 ## Word Scramble
 
-`/scramble` is a second daily game that does not use topics, feeds, generation,
-or the database. Its puzzles are checked in at
-`lib/scramble/puzzles.server.ts`, one per date in the player's timezone, and
-repeat once the list runs out. Editing the list's length changes which puzzle a
-date gets. Answers stay on the server; progress is saved on the device only.
+`/scramble` is a second daily game that spans all topics. After the topic
+puzzles, `pnpm newsboy:generate` asks the model for one 6–8 letter news word and
+a clue from the freshest pending headlines (`lib/scramble/generate.server.ts`,
+`src/prompts/scramble-generation.md`). Code, not the model, then picks four
+words whose marked letters spell it (`lib/scramble/compose.ts`), and the result
+is stored in `games_scramble_puzzles`. Articles are not marked used.
+
+Generation only fills future dates and never overwrites one; `--force` and
+`--topic` runs do not regenerate it. A date with no row is served from the
+checked-in list in `lib/scramble/puzzles.server.ts`. Answers and the source
+headline stay on the server until solved; progress is saved on the device only.
+
+Production DDL for the table runs in Labs, so Labs needs the matching migration
+before this can deploy.
 
 ## API surface
 

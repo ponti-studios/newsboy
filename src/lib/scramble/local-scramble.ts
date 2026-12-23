@@ -1,6 +1,10 @@
+import type { ScrambleSource } from "./types";
+
 const STORAGE_PREFIX = "newsboy:scramble:";
 
 export interface LocalScrambleState {
+  id: string;
+  source?: ScrambleSource;
   words: string[];
   correct: boolean[];
   finalAnswer: string;
@@ -10,8 +14,9 @@ export interface LocalScrambleState {
   misses: number;
 }
 
-export function emptyScramble(wordCount: number): LocalScrambleState {
+export function emptyScramble(id: string, wordCount: number): LocalScrambleState {
   return {
+    id,
     words: Array.from({ length: wordCount }, () => ""),
     correct: Array.from({ length: wordCount }, () => false),
     finalAnswer: "",
@@ -34,11 +39,20 @@ export function isDateSolved(dateKey: string): boolean {
   return read(dateKey)?.solved === true;
 }
 
-export function loadLocalScramble(dateKey: string, wordCount: number): LocalScrambleState {
-  const empty = emptyScramble(wordCount);
+export function loadLocalScramble(
+  dateKey: string,
+  id: string,
+  wordCount: number,
+): LocalScrambleState {
+  const empty = emptyScramble(id, wordCount);
   const value = read(dateKey);
-  if (!Array.isArray(value?.words) || !Array.isArray(value.correct)) return empty;
+  if (value?.id !== id || !Array.isArray(value.words) || !Array.isArray(value.correct)) {
+    return empty;
+  }
+  const { source } = value;
   return {
+    id,
+    ...(source && /^https?:\/\//.test(source.url) ? { source } : {}),
     words: empty.words.map((_, i) => String(value.words?.[i] ?? "")),
     correct: empty.correct.map((_, i) => value.correct?.[i] === true),
     finalAnswer: typeof value.finalAnswer === "string" ? value.finalAnswer : "",

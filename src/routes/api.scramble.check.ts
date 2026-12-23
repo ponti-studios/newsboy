@@ -3,13 +3,24 @@ import { z } from "zod";
 
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
-import { isPlayableDate, isScrambleSolved, isWordCorrect } from "../lib/scramble/game.server";
+import {
+  isPlayableDate,
+  isSamePuzzle,
+  isScrambleSolved,
+  isWordCorrect,
+  loadScramblePuzzle,
+} from "../lib/scramble/game.server";
 
 const answer = z.string().max(32);
 
 const payloadSchema = z.union([
-  z.object({ dateKey: z.string(), index: z.number().int().min(0).max(3), answer }),
-  z.object({ dateKey: z.string(), words: z.array(answer).length(4), finalAnswer: answer }),
+  z.object({ dateKey: z.string(), id: z.string(), index: z.number().int().min(0).max(3), answer }),
+  z.object({
+    dateKey: z.string(),
+    id: z.string(),
+    words: z.array(answer).length(4),
+    finalAnswer: answer,
+  }),
 ]);
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -24,10 +35,14 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   const data = parsed.data;
-  const correct =
-    "index" in data
-      ? isWordCorrect(data.dateKey, data.index, data.answer)
-      : isScrambleSolved(data.dateKey, data.words, data.finalAnswer);
+  const puzzle = await loadScramblePuzzle(data.dateKey);
+  if (!isSamePuzzle(puzzle, data.id)) {
+    return Response.json({ error: "Puzzle changed" }, { status: 409 });
+  }
+  if ("index" in data) {
+    return Response.json({ correct: isWordCorrect(puzzle, data.index, data.answer) });
+  }
 
-  return Response.json({ correct });
+  const correct = isScrambleSolved(puzzle, data.words, data.finalAnswer);
+  return Response.json({ correct, ...(correct && puzzle.source ? { source: puzzle.source } : {}) });
 }

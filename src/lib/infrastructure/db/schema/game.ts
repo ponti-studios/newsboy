@@ -387,3 +387,27 @@ export type PuzzleRevision = typeof puzzleRevisions.$inferSelect;
 export type NewPuzzleRevision = typeof puzzleRevisions.$inferInsert;
 export type AdminAction = typeof adminActions.$inferSelect;
 export type NewAdminAction = typeof adminActions.$inferInsert;
+
+// ── games_scramble_puzzles ────────────────────────────────────────────────
+// Entity: the news-driven Word Scramble for one date. Separate from
+// games_puzzles, which is per topic and fixed at a five-letter answer.
+
+export const scramblePuzzles = labs.table(
+  "games_scramble_puzzles",
+  {
+    id: serial("id").primaryKey(),
+    dateUtc: date("date_utc").notNull(),
+    clue: text("clue").notNull(),
+    finalAnswer: text("final_answer").notNull(),
+    words: jsonb("words")
+      .$type<{ answer: string; scramble: string; positions: number[] }[]>()
+      .notNull(),
+    articleId: integer("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "restrict" }),
+    model: text("model").notNull(),
+    costUsd: doublePrecision("cost_usd"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("games_scramble_puzzles_date_idx").on(table.dateUtc)],
+);

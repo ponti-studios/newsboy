@@ -4,11 +4,12 @@ import { ScrambleBoard } from "../components/scramble/scramble-board";
 import { useTimeZone } from "../hooks/use-timezone";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
-import { toPublicScramble } from "../lib/scramble/game.server";
+import { loadScramblePuzzle, toPublicScramble } from "../lib/scramble/game.server";
 
-export function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
   const timeZone = resolveTimeZone(request.headers.get("Cookie"));
-  return { puzzle: toPublicScramble(getDateKey(new Date(), timeZone)) };
+  const dateKey = getDateKey(new Date(), timeZone);
+  return { puzzle: toPublicScramble(dateKey, await loadScramblePuzzle(dateKey)) };
 }
 
 export default function ScrambleRoute() {
@@ -17,5 +18,5 @@ export default function ScrambleRoute() {
 
   useTimeZone(revalidator.revalidate);
 
-  return <ScrambleBoard key={puzzle.dateKey} puzzle={puzzle} />;
+  return <ScrambleBoard key={`${puzzle.dateKey}:${puzzle.id}`} puzzle={puzzle} />;
 }
