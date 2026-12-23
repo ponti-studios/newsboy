@@ -35,6 +35,11 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Latest typed value per word, so a slow response cannot mark newer input.
   const latest = useRef<string[]>([]);
+  const wordInputs = useRef<(HTMLInputElement | null)[]>([]);
+  const finalInput = useRef<HTMLInputElement>(null);
+  const solvedRef = useRef<boolean[]>([]);
+  // Words solved during this visit shake; restored ones stay still.
+  const [shaking, setShaking] = useState<number[]>([]);
 
   useEffect(() => {
     const saved = loadLocalScramble(dateKey, words.length);
@@ -44,6 +49,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   }, [dateKey, words.length]);
 
   useEffect(() => {
+    solvedRef.current = state.correct;
     if (isLoaded) saveLocalScramble(dateKey, state);
   }, [dateKey, isLoaded, state]);
 
@@ -56,11 +62,21 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     )
     .join("");
 
-  const setCorrect = (index: number, value: boolean) =>
-    setState((prev) => ({
-      ...prev,
-      correct: prev.correct.map((c, i) => (i === index ? value : c)),
-    }));
+  /** The next unsolved word after this one, wrapping, then the final answer. */
+  const focusAfter = (index: number) => {
+    const next = words
+      .map((_, offset) => (index + offset + 1) % words.length)
+      .find((i) => i !== index && !solvedRef.current[i]);
+    (next === undefined ? finalInput.current : wordInputs.current[next])?.focus();
+  };
+
+  const markCorrect = (index: number) => {
+    // Move on only if the player is still on this word, and before it unmounts.
+    if (document.activeElement === wordInputs.current[index]) focusAfter(index);
+    solvedRef.current = words.map((_, i) => solvedRef.current[i] || i === index);
+    setShaking((prev) => [...prev, index]);
+    setState((prev) => ({ ...prev, correct: prev.correct.map((c, i) => i === index || c) }));
+  };
 
   const changeWord = async (index: number, input: string) => {
     const value = normalizeLetters(input).slice(0, words[index].scramble.length);
@@ -75,7 +91,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
 
     try {
       const correct = await check({ dateKey, index, answer: value });
-      if (latest.current[index] === value) setCorrect(index, correct);
+      if (correct && latest.current[index] === value) markCorrect(index);
     } catch {
       setMessage(OFFLINE_MESSAGE);
     }
@@ -118,33 +134,66 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
           const isWrong = !isCorrect && value.length === word.scramble.length;
 
           return (
-            <li className={styles.word} key={word.scramble} data-correct={isCorrect}>
-              <label className={styles.scramble} htmlFor={`scramble-${index}`}>
-                {word.scramble}
-              </label>
-              <div className={styles.boxes} aria-hidden="true">
-                {Array.from(word.scramble, (_, i) => (
-                  <span className={styles.box} data-marked={word.positions.includes(i + 1)} key={i}>
-                    {value[i]}
+            <li
+              className={styles.word}
+              key={word.scramble}
+              data-correct={isCorrect}
+              data-shake={shaking.includes(index)}
+            >
+              {isCorrect ? (
+                <p className={styles.solvedWord} role="status">
+                  <span className={styles.srOnly}>
+                    Correct: {value}. Marked letters:{" "}
+                    {extractLetters(value, word.positions).split("").join(" and ")}
                   </span>
-                ))}
-              </div>
-              <input
-                id={`scramble-${index}`}
-                className={styles.input}
-                value={value}
-                onChange={(event) => void changeWord(index, event.target.value)}
-                disabled={!isLoaded || state.solved}
-                autoCapitalize="characters"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-label={`Unscramble ${word.scramble.split("").join(" ")}. Marked letters: ${word.positions.join(" and ")}`}
-                aria-invalid={isWrong}
-              />
-              <span className={styles.status} role="status">
-                {isCorrect ? "Correct" : isWrong ? "Not yet" : ""}
-              </span>
+                  {Array.from(value, (letter, i) => (
+                    <span
+                      aria-hidden="true"
+                      className={styles.solvedLetter}
+                      data-marked={word.positions.includes(i + 1)}
+                      key={i}
+                    >
+                      {letter}
+                    </span>
+                  ))}
+                </p>
+              ) : (
+                <>
+                  <label className={styles.scramble} htmlFor={`scramble-${index}`}>
+                    {word.scramble}
+                  </label>
+                  <div className={styles.boxes} aria-hidden="true">
+                    {Array.from(word.scramble, (_, i) => (
+                      <span
+                        className={styles.box}
+                        data-marked={word.positions.includes(i + 1)}
+                        key={i}
+                      >
+                        {value[i]}
+                      </span>
+                    ))}
+                  </div>
+                  <input
+                    ref={(node) => {
+                      wordInputs.current[index] = node;
+                    }}
+                    id={`scramble-${index}`}
+                    className={styles.input}
+                    value={value}
+                    onChange={(event) => void changeWord(index, event.target.value)}
+                    disabled={!isLoaded}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-label={`Unscramble ${word.scramble.split("").join(" ")}. Marked letters: ${word.positions.join(" and ")}`}
+                    aria-invalid={isWrong}
+                  />
+                  <span className={styles.status} role="status">
+                    {isWrong ? "Not yet" : ""}
+                  </span>
+                </>
+              )}
             </li>
           );
         })}
@@ -157,6 +206,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         </p>
         <label htmlFor="scramble-final">Final answer ({puzzle.finalLength} letters)</label>
         <input
+          ref={finalInput}
           id="scramble-final"
           className={styles.input}
           value={state.finalAnswer}
