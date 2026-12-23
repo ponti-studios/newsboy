@@ -21,6 +21,53 @@
   font-size: var(--text-sm);
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+}
+
+.header .title {
+  flex: 1;
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.iconButton {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.progress {
+  display: flex;
+  gap: var(--spacing);
+}
+
+.progress span {
+  height: 6px;
+  flex: 1;
+  border-radius: 3px;
+  background: var(--color-border-subtle);
+  transition: background-color 300ms ease;
+}
+
+.progress span[data-done="true"] {
+  background: var(--color-feedback-correct-bg);
+}
+
 .words {
   display: flex;
   flex-direction: column;
@@ -32,37 +79,174 @@
 
 .word,
 .final {
-  border: 1px solid var(--color-border-subtle);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+  border: 2px solid var(--color-border-subtle);
   border-radius: var(--game-radius);
   background: var(--color-surface-card);
-  padding: calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 3);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms var(--game-ease-out);
 }
 
 .word {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: calc(var(--spacing) * 2);
   /* The unsolved height, so solving a word does not shift the cards below. */
-  min-height: 7rem;
+  min-height: 8.25rem;
+}
+
+.word[data-active="true"]:not([data-correct="true"]),
+.final[data-active="true"]:not([data-locked="true"]) {
+  border-color: var(--text-primary);
+  box-shadow: 0 10px 24px rgb(23 19 13 / 0.14);
+  transform: translateY(-2px);
+}
+
+.word:focus-within,
+.final:focus-within {
+  outline: 2px solid var(--text-link);
+  outline-offset: 2px;
 }
 
 .word[data-correct="true"] {
-  grid-template-columns: 1fr;
+  overflow: hidden;
   border-color: var(--color-feedback-correct-accent);
   background: var(--color-feedback-correct-bg);
   color: var(--color-feedback-correct-text);
 }
 
-.word[data-shake="true"] {
+.word[data-fresh="true"] {
   animation: scramble-shake 450ms var(--game-ease-in-out);
+}
+
+/* A band of light sweeps a freshly solved card. */
+.word[data-fresh="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.55), transparent 65%);
+  transform: translateX(-100%);
+  animation: scramble-shine 700ms ease 350ms forwards;
+  pointer-events: none;
+}
+
+.word[data-missed="true"][data-missed],
+.final[data-missed="true"][data-missed] {
+  border-color: var(--color-feedback-error-border);
+}
+
+.word[data-missed="true"] > div:first-of-type,
+.final[data-missed="true"] > div:nth-of-type(2) {
+  animation: scramble-nope 300ms ease;
+}
+
+/* Off-screen but focusable: physical and on-screen keyboards type into it. */
+.typing,
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.typing {
+  top: 0;
+  left: 0;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  font-size: 1rem;
+}
+
+.slots,
+.rack {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: clamp(3px, 1.2vw, 6px);
+}
+
+.slot,
+.tile {
+  display: inline-flex;
+  min-width: 0;
+  flex: 1;
+  max-width: 3rem;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  touch-action: manipulation;
+}
+
+.slot {
+  border: 2px dashed var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+}
+
+.slot[data-marked="true"] {
+  border-color: var(--color-feedback-present-accent);
+  border-radius: 50%;
+}
+
+.slot[data-filled="true"] {
+  border-style: solid;
+  cursor: pointer;
+}
+
+.letter {
+  animation: scramble-pop 200ms var(--game-ease-out) 180ms both;
+}
+
+.tray {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.tile {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-navigation);
+  color: var(--color-navigation);
+  box-shadow: 0 4px 0 var(--color-feedback-present-accent);
+  cursor: pointer;
+  transition:
+    transform 90ms ease,
+    box-shadow 90ms ease,
+    opacity 150ms ease;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+}
+
+.tile:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-feedback-present-accent);
+}
+
+.tile[data-used="true"] {
+  cursor: default;
+  opacity: 0.12;
+  box-shadow: none;
+  transform: none;
 }
 
 .solvedWord {
   display: flex;
   justify-content: space-between;
-  margin: 0;
   font-size: clamp(2rem, 11vw, 2.75rem);
   font-weight: 900;
   line-height: 1;
@@ -82,13 +266,81 @@
   border-color: currentcolor;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.word[data-fresh="true"] .solvedLetter {
+  animation: scramble-wave 450ms var(--game-ease-out) both;
+}
+
+.final {
+  font-size: var(--text-sm);
+}
+
+.final[data-locked="true"] .slots {
+  opacity: 0.45;
+}
+
+.clue {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.125rem;
+}
+
+.extracted {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 2vw, 10px);
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.extracted span {
+  min-width: 1ch;
+  text-align: center;
+}
+
+.extracted span[data-filled="true"] {
+  color: var(--color-feedback-present-accent);
+  animation: scramble-pop 300ms var(--game-ease-out) 800ms both;
+}
+
+.finalLabel {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.final[data-fresh="true"] .slot {
+  border-color: var(--color-feedback-correct-accent);
+  background: var(--color-feedback-correct-bg);
+  color: var(--color-feedback-correct-text);
+  animation: scramble-wave 600ms var(--game-ease-out) both;
+}
+
+.final[data-fresh="true"] .slot:nth-child(2n) {
+  animation-delay: 90ms;
+}
+
+.message {
+  margin: 0;
+  min-height: 1.25rem;
+  text-align: center;
+  color: var(--color-feedback-error-text);
+}
+
+.stats {
+  display: flex;
+  gap: calc(var(--spacing) * 6);
+  margin: calc(var(--spacing) * 3) 0 0;
+}
+
+.stats dt {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes scramble-shake {
@@ -102,102 +354,45 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .word[data-shake="true"] {
-    animation: none;
+@keyframes scramble-nope {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
   }
 }
 
-.scramble {
-  font-weight: 900;
-  letter-spacing: 0.3em;
+@keyframes scramble-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
 }
 
-.boxes {
-  display: flex;
-  gap: var(--spacing);
+@keyframes scramble-wave {
+  0% {
+    transform: translateY(12px) scale(0.6);
+  }
+  60% {
+    transform: translateY(-9px) scale(1.12);
+  }
 }
 
-.box {
-  display: inline-flex;
-  width: 1.75rem;
-  height: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sm);
-  font-weight: 700;
+@keyframes scramble-shine {
+  to {
+    transform: translateX(100%);
+  }
 }
 
-.box[data-marked="true"] {
-  border: 2px solid var(--color-feedback-present-accent);
-  border-radius: 50%;
-}
+@media (prefers-reduced-motion: reduce) {
+  .shell *,
+  .shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 
-.input {
-  min-width: 0;
-  width: 100%;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--text-primary);
-  padding: 0.5rem 0.75rem;
-  /* 16px keeps iOS from zooming on focus. */
-  font-size: 1rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.input:focus-visible,
-.submit:focus-visible {
-  outline: 2px solid var(--text-link);
-  outline-offset: 2px;
-}
-
-.status {
-  min-width: 4.5rem;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  text-align: right;
-}
-
-.final {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 2);
-  font-size: var(--text-sm);
-}
-
-.clue {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.125rem;
-}
-
-.extracted {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 900;
-  letter-spacing: 0.35em;
-}
-
-.submit {
-  cursor: pointer;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--text-primary);
-  color: var(--color-surface-card);
-  padding: 0.625rem 1rem;
-  font-weight: 500;
-}
-
-.submit:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.message {
-  margin: 0;
-  min-height: 1.25rem;
-  color: var(--color-feedback-error-text);
+  .word[data-fresh="true"]::after {
+    display: none;
+  }
 }

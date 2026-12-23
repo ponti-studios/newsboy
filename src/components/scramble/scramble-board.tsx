@@ -1,20 +1,24 @@
-import { Copy, Share2 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Shuffle, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-import { buildScrambleShareText } from "../../lib/player/share";
+import { playCue, loadMuted, saveMuted, type Cue } from "../../lib/scramble/feel";
 import {
   emptyScramble,
   loadLocalScramble,
   saveLocalScramble,
   type LocalScrambleState,
 } from "../../lib/scramble/local-scramble";
+import { burstConfetti, flyLetter } from "../../lib/scramble/motion";
+import { formatDuration, takeAvailable, usedTiles } from "../../lib/scramble/play";
 import { extractLetters, normalizeLetters } from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle } from "../../lib/scramble/types";
-import { shareResultText } from "../../hooks/use-share";
-import resultStyles from "../game/game-result.module.css";
+import { ResultCard } from "./result-card";
 import styles from "./scramble-board.module.css";
+import { Rack, Slots } from "./tile-row";
 
 const OFFLINE_MESSAGE = "Couldn't check that. Try again when you're connected.";
+/** Card index of the final answer. */
+const FINAL = -1;
 
 async function check(body: object): Promise<boolean> {
   const response = await fetch("/api/scramble/check", {
@@ -28,120 +32,250 @@ async function check(body: object): Promise<boolean> {
 }
 
 export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
-  const { dateKey, words } = puzzle;
+  const { dateKey, words, finalLength } = puzzle;
   const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(words.length));
   const [isLoaded, setIsLoaded] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  // Latest typed value per word, so a slow response cannot mark newer input.
-  const latest = useRef<string[]>([]);
-  const wordInputs = useRef<(HTMLInputElement | null)[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [active, setActive] = useState(0);
+  const [orders, setOrders] = useState(() =>
+    words.map((word) => Array.from(word.scramble, (_, i) => i)),
+  );
+  // Words solved during this visit celebrate; restored ones stay still.
+  const [fresh, setFresh] = useState<number[]>([]);
+  const [missed, setMissed] = useState<number | null>(null);
+
+  // Mirrors state for handlers, so rapid taps and slow responses see the latest.
+  const live = useRef(state);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const slotRows = useRef<(HTMLDivElement | null)[]>([]);
   const finalInput = useRef<HTMLInputElement>(null);
-  const solvedRef = useRef<boolean[]>([]);
-  // Words solved during this visit shake; restored ones stay still.
-  const [shaking, setShaking] = useState<number[]>([]);
+  const finalRow = useRef<HTMLDivElement>(null);
+  const extractRow = useRef<HTMLDivElement>(null);
+
+  const update = (change: (prev: LocalScrambleState) => LocalScrambleState) => {
+    live.current = change(live.current);
+    setState(live.current);
+  };
+  const cue = (name: Cue) => playCue(name, muted);
 
   useEffect(() => {
     const saved = loadLocalScramble(dateKey, words.length);
-    latest.current = [...saved.words];
+    live.current = saved;
     setState(saved);
+    setMuted(loadMuted());
+    const first = saved.correct.indexOf(false);
+    setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
   }, [dateKey, words.length]);
 
   useEffect(() => {
-    solvedRef.current = state.correct;
     if (isLoaded) saveLocalScramble(dateKey, state);
   }, [dateKey, isLoaded, state]);
 
+  // Start typing straight away with a mouse; never summon a touch keyboard.
+  useEffect(() => {
+    if (isLoaded && window.matchMedia("(pointer: fine)").matches) {
+      inputs.current[live.current.correct.indexOf(false)]?.focus({ preventScroll: true });
+    }
+  }, [isLoaded]);
+
+  const started = state.words.some(Boolean) || state.correct.some(Boolean);
+  useEffect(() => {
+    if (!started || state.solved) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) update((prev) => ({ ...prev, elapsedMs: prev.elapsedMs + 1000 }));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [started, state.solved]);
+
   const allCorrect = state.correct.every(Boolean);
-  const extracted = words
-    .map((word, i) =>
-      state.correct[i]
-        ? extractLetters(state.words[i], word.positions)
-        : "·".repeat(word.positions.length),
-    )
-    .join("");
+  const extracted = words.map((word, i) =>
+    state.correct[i]
+      ? extractLetters(state.words[i], word.positions)
+      : "·".repeat(word.positions.length),
+  );
+  const extractedLetters = extracted.join("").replaceAll("·", "");
 
-  /** The next unsolved word after this one, wrapping, then the final answer. */
-  const focusAfter = (index: number) => {
+  const moveOn = (from: number, correct: boolean[]) => {
     const next = words
-      .map((_, offset) => (index + offset + 1) % words.length)
-      .find((i) => i !== index && !solvedRef.current[i]);
-    (next === undefined ? finalInput.current : wordInputs.current[next])?.focus();
+      .map((_, offset) => (from + offset + 1) % words.length)
+      .find((i) => !correct[i]);
+    const target = next === undefined ? finalInput.current : inputs.current[next];
+    const typing = document.activeElement === inputs.current[from];
+    setActive(next ?? FINAL);
+    // The final field enables only once this solve renders.
+    window.setTimeout(() => {
+      const element = next === undefined ? finalInput.current : target;
+      if (typing) element?.focus({ preventScroll: true });
+      (next === undefined ? finalRow.current : slotRows.current[next])?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }, 350);
   };
 
-  const markCorrect = (index: number) => {
-    // Move on only if the player is still on this word, and before it unmounts.
-    if (document.activeElement === wordInputs.current[index]) focusAfter(index);
-    solvedRef.current = words.map((_, i) => solvedRef.current[i] || i === index);
-    setShaking((prev) => [...prev, index]);
-    setState((prev) => ({ ...prev, correct: prev.correct.map((c, i) => i === index || c) }));
+  const solveWord = (index: number) => {
+    const word = words[index];
+    const value = live.current.words[index];
+    // Send the circled letters down to the final answer.
+    const offset = words.slice(0, index).reduce((sum, w) => sum + w.positions.length, 0);
+    word.positions.forEach((position, i) => {
+      flyLetter(
+        value[position - 1],
+        slotRows.current[index]?.children[position - 1],
+        extractRow.current?.children[offset + i],
+        { delay: 150 + i * 120, duration: 650 },
+      );
+    });
+    update((prev) => ({ ...prev, correct: prev.correct.map((c, i) => i === index || c) }));
+    setFresh((prev) => [...prev, index]);
+    cue("solve");
+    if (active === index) moveOn(index, live.current.correct);
   };
 
-  const changeWord = async (index: number, input: string) => {
-    const value = normalizeLetters(input).slice(0, words[index].scramble.length);
-    latest.current[index] = value;
+  const miss = (index: number) => {
+    update((prev) => ({ ...prev, misses: prev.misses + 1 }));
+    setMissed(index);
+    cue("miss");
+  };
+
+  const setWord = async (index: number, next: string) => {
+    if (live.current.correct[index]) return;
+    const value = takeAvailable(normalizeLetters(next), words[index].scramble);
+    const before = live.current.words[index];
+    if (value === before) return;
     setMessage(null);
-    setState((prev) => ({
-      ...prev,
-      words: prev.words.map((w, i) => (i === index ? value : w)),
-      correct: prev.correct.map((c, i) => (i === index ? false : c)),
-    }));
+    setMissed(null);
+    setActive(index);
+    update((prev) => ({ ...prev, words: prev.words.map((w, i) => (i === index ? value : w)) }));
+    cue(value.length > before.length ? "tap" : "lift");
     if (value.length !== words[index].scramble.length) return;
 
     try {
       const correct = await check({ dateKey, index, answer: value });
-      if (correct && latest.current[index] === value) markCorrect(index);
+      if (live.current.words[index] !== value || live.current.correct[index]) return;
+      if (correct) solveWord(index);
+      else miss(index);
     } catch {
       setMessage(OFFLINE_MESSAGE);
     }
   };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!allCorrect || state.solved || isSubmitting) return;
-    if (state.finalAnswer.length !== puzzle.finalLength) {
-      setMessage(`The final answer has ${puzzle.finalLength} letters.`);
-      return;
-    }
-
-    setIsSubmitting(true);
+  const submitFinal = async (value: string) => {
     try {
-      const solved = await check({ dateKey, words: state.words, finalAnswer: state.finalAnswer });
-      setState((prev) => ({ ...prev, solved }));
-      setMessage(solved ? null : "Not quite. Try another arrangement.");
+      const solved = await check({ dateKey, words: live.current.words, finalAnswer: value });
+      if (live.current.finalAnswer !== value || live.current.solved) return;
+      if (!solved) {
+        miss(FINAL);
+        setMessage("Not quite. Try another arrangement.");
+        return;
+      }
+      update((prev) => ({ ...prev, solved: true }));
+      setFresh((prev) => [...prev, FINAL]);
+      finalInput.current?.blur();
+      cue("win");
+      const theme = getComputedStyle(document.documentElement);
+      burstConfetti(
+        [
+          "--feedback-correct-bg",
+          "--feedback-present-bg",
+          "--text-link",
+          "--feedback-absent-bg",
+        ].map((name) => theme.getPropertyValue(name).trim()),
+      );
     } catch {
       setMessage(OFFLINE_MESSAGE);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
-  const shareText = () => buildScrambleShareText(dateKey, window.location.origin);
+  const setFinal = (next: string) => {
+    if (!live.current.correct.every(Boolean) || live.current.solved) return;
+    const value = takeAvailable(normalizeLetters(next), extractedLetters);
+    const before = live.current.finalAnswer;
+    if (value === before) return;
+    setMessage(null);
+    setMissed(null);
+    setActive(FINAL);
+    update((prev) => ({ ...prev, finalAnswer: value }));
+    cue(value.length > before.length ? "tap" : "lift");
+    if (value.length === finalLength) void submitFinal(value);
+  };
+
+  const shuffle = (index: number) => {
+    cue("lift");
+    setOrders((prev) =>
+      prev.map((order, i) => {
+        if (i !== index) return order;
+        const next = [...order];
+        for (let j = next.length - 1; j > 0; j--) {
+          const k = Math.floor(Math.random() * (j + 1));
+          [next[j], next[k]] = [next[k], next[j]];
+        }
+        return next;
+      }),
+    );
+  };
+
+  const solvedCount = state.correct.filter(Boolean).length + (state.solved ? 1 : 0);
 
   return (
     <main className={styles.shell}>
-      <h1 className={styles.title}>Word Scramble</h1>
+      <div className={styles.header}>
+        <h1 className={styles.title}>Word Scramble</h1>
+        <span className={styles.timer} data-testid="scramble-timer">
+          {formatDuration(state.elapsedMs)}
+        </span>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={muted ? "Turn sound on" : "Turn sound off"}
+          aria-pressed={muted}
+          onClick={() => {
+            saveMuted(!muted);
+            setMuted(!muted);
+          }}
+        >
+          {muted ? (
+            <VolumeX aria-hidden="true" size={18} />
+          ) : (
+            <Volume2 aria-hidden="true" size={18} />
+          )}
+        </button>
+      </div>
+      <div
+        className={styles.progress}
+        role="progressbar"
+        aria-label="Puzzle progress"
+        aria-valuemin={0}
+        aria-valuemax={words.length + 1}
+        aria-valuenow={solvedCount}
+      >
+        {Array.from({ length: words.length + 1 }, (_, i) => (
+          <span data-done={i < solvedCount} key={i} />
+        ))}
+      </div>
       <p className={styles.intro}>
-        Unscramble each word. The letters in the marked boxes spell out the final answer, once you
-        rearrange them.
+        Tap or type to unscramble each word. The circled letters drop into the final answer.
       </p>
 
       <ol className={styles.words}>
         {words.map((word, index) => {
           const value = state.words[index];
           const isCorrect = state.correct[index];
-          const isWrong = !isCorrect && value.length === word.scramble.length;
 
           return (
             <li
               className={styles.word}
               key={word.scramble}
               data-correct={isCorrect}
-              data-shake={shaking.includes(index)}
+              data-fresh={fresh.includes(index)}
+              data-active={active === index}
+              data-missed={missed === index}
+              onClick={() => inputs.current[index]?.focus({ preventScroll: true })}
             >
               {isCorrect ? (
-                <p className={styles.solvedWord} role="status">
+                <div className={styles.solvedWord} role="status">
                   <span className={styles.srOnly}>
                     Correct: {value}. Marked letters:{" "}
                     {extractLetters(value, word.positions).split("").join(" and ")}
@@ -151,46 +285,67 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
                       aria-hidden="true"
                       className={styles.solvedLetter}
                       data-marked={word.positions.includes(i + 1)}
+                      style={{ animationDelay: `${i * 70}ms` }}
                       key={i}
                     >
                       {letter}
                     </span>
                   ))}
-                </p>
+                </div>
               ) : (
                 <>
-                  <label className={styles.scramble} htmlFor={`scramble-${index}`}>
-                    {word.scramble}
-                  </label>
-                  <div className={styles.boxes} aria-hidden="true">
-                    {Array.from(word.scramble, (_, i) => (
-                      <span
-                        className={styles.box}
-                        data-marked={word.positions.includes(i + 1)}
-                        key={i}
-                      >
-                        {value[i]}
-                      </span>
-                    ))}
-                  </div>
                   <input
                     ref={(node) => {
-                      wordInputs.current[index] = node;
+                      inputs.current[index] = node;
                     }}
                     id={`scramble-${index}`}
-                    className={styles.input}
+                    className={styles.typing}
                     value={value}
-                    onChange={(event) => void changeWord(index, event.target.value)}
+                    onChange={(event) => void setWord(index, event.target.value)}
+                    onFocus={() => setActive(index)}
                     disabled={!isLoaded}
                     autoCapitalize="characters"
                     autoComplete="off"
                     autoCorrect="off"
                     spellCheck={false}
                     aria-label={`Unscramble ${word.scramble.split("").join(" ")}. Marked letters: ${word.positions.join(" and ")}`}
-                    aria-invalid={isWrong}
+                    aria-invalid={missed === index}
                   />
-                  <span className={styles.status} role="status">
-                    {isWrong ? "Not yet" : ""}
+                  <Slots
+                    ref={(node) => {
+                      slotRows.current[index] = node;
+                    }}
+                    value={value}
+                    length={word.scramble.length}
+                    marked={word.positions}
+                    onRemove={(at) => void setWord(index, value.slice(0, at) + value.slice(at + 1))}
+                  />
+                  <div className={styles.tray}>
+                    <Rack
+                      tiles={word.scramble}
+                      used={usedTiles(value, word.scramble)}
+                      order={orders[index]}
+                      onPick={(letter, from) => {
+                        const at = live.current.words[index].length;
+                        flyLetter(letter, from, slotRows.current[index]?.children[at]);
+                        void setWord(index, live.current.words[index] + letter);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      aria-label={`Shuffle ${word.scramble}`}
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        shuffle(index);
+                      }}
+                    >
+                      <Shuffle aria-hidden="true" size={16} />
+                    </button>
+                  </div>
+                  <span className={styles.srOnly} role="status">
+                    {missed === index ? "Not yet" : ""}
                   </span>
                 </>
               )}
@@ -199,71 +354,74 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         })}
       </ol>
 
-      <form className={styles.final} onSubmit={submit}>
+      <section
+        className={styles.final}
+        data-active={active === FINAL && !state.solved}
+        data-locked={!allCorrect}
+        data-missed={missed === FINAL}
+        data-fresh={fresh.includes(FINAL)}
+        onClick={() => finalInput.current?.focus({ preventScroll: true })}
+      >
         <p className={styles.clue}>{puzzle.clue}</p>
-        <p className={styles.extracted} data-testid="scramble-extracted">
-          {extracted}
-        </p>
-        <label htmlFor="scramble-final">Final answer ({puzzle.finalLength} letters)</label>
+        <div className={styles.extracted} ref={extractRow} data-testid="scramble-extracted">
+          {[...extracted.join("")].map((letter, i) => (
+            <span data-filled={letter !== "·"} key={`${i}-${letter}`}>
+              {letter}
+            </span>
+          ))}
+        </div>
+        <label className={styles.finalLabel} htmlFor="scramble-final">
+          Final answer ({finalLength} letters){allCorrect ? "" : " · solve all four first"}
+        </label>
         <input
           ref={finalInput}
           id="scramble-final"
-          className={styles.input}
+          className={styles.typing}
           value={state.finalAnswer}
-          onChange={(event) => {
-            const value = normalizeLetters(event.target.value).slice(0, puzzle.finalLength);
-            setMessage(null);
-            setState((prev) => ({ ...prev, finalAnswer: value }));
-          }}
-          disabled={!isLoaded || state.solved}
+          onChange={(event) => setFinal(event.target.value)}
+          onFocus={() => setActive(FINAL)}
+          disabled={!isLoaded || !allCorrect || state.solved}
           autoCapitalize="characters"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
+          aria-invalid={missed === FINAL}
         />
-        {!state.solved && (
-          <button className={styles.submit} type="submit" disabled={!allCorrect || isSubmitting}>
-            Check final answer
-          </button>
+        <Slots
+          ref={finalRow}
+          value={state.finalAnswer}
+          length={finalLength}
+          onRemove={(at) =>
+            setFinal(state.finalAnswer.slice(0, at) + state.finalAnswer.slice(at + 1))
+          }
+        />
+        {allCorrect && !state.solved && (
+          <div className={styles.tray}>
+            <Rack
+              tiles={extractedLetters}
+              used={usedTiles(state.finalAnswer, extractedLetters)}
+              order={[...extractedLetters].map((_, i) => i)}
+              onPick={(letter, from) => {
+                const at = live.current.finalAnswer.length;
+                flyLetter(letter, from, finalRow.current?.children[at]);
+                setFinal(live.current.finalAnswer + letter);
+              }}
+            />
+          </div>
         )}
         <p className={styles.message} role="status">
           {message}
         </p>
-      </form>
+      </section>
 
       {state.solved && (
-        <div className={resultStyles.resultCard} data-testid="game-result">
-          <div className={resultStyles.resultBody}>
-            <h2 className={resultStyles.resultHeading}>Solved</h2>
-            <h3 className={resultStyles.resultHeadline}>{state.finalAnswer}</h3>
-            <p>Come back tomorrow for a new scramble.</p>
-          </div>
-          <div className={resultStyles.resultActions}>
-            <button
-              aria-label="Share your result"
-              className={resultStyles.resultAction}
-              onClick={() => shareResultText(shareText())}
-              title="Share your result"
-              type="button"
-            >
-              <Share2 aria-hidden="true" size={18} />
-            </button>
-            <button
-              aria-label="Copy result"
-              className={resultStyles.resultAction}
-              onClick={() => {
-                navigator.clipboard.writeText(shareText()).then(
-                  () => setMessage("Result copied."),
-                  () => setMessage("Couldn't copy. Use share instead."),
-                );
-              }}
-              title="Copy result"
-              type="button"
-            >
-              <Copy aria-hidden="true" size={18} />
-            </button>
-          </div>
-        </div>
+        <ResultCard
+          dateKey={dateKey}
+          answer={state.finalAnswer}
+          elapsedMs={state.elapsedMs}
+          misses={state.misses}
+          onMessage={setMessage}
+        />
       )}
     </main>
   );

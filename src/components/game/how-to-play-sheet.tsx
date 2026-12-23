@@ -24,8 +24,8 @@ export function HowToPlaySheet({ isScramble = false }: { isScramble?: boolean })
         {isScramble ? (
           <>
             <p className={styles.body}>
-              Unscramble four words. The letters in the marked boxes, rearranged, spell the answer
-              to the clue.
+              Unscramble four words by tapping tiles or typing. Tap a placed letter to take it back.
+              The circled letters, rearranged, spell the answer to the clue.
             </p>
             <p className={styles.body}>
               There&apos;s one shared scramble each day. This device saves your progress.

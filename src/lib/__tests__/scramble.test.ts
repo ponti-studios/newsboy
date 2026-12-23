@@ -10,7 +10,9 @@ import {
   toPublicScramble,
 } from "../scramble/game.server";
 import { SCRAMBLE_PUZZLES } from "../scramble/puzzles.server";
+import { countStreak, formatDuration, takeAvailable, usedTiles } from "../scramble/play";
 import { extractLetters } from "../scramble/rules";
+import { addDaysToDateKey } from "../puzzle/date";
 
 const letters = (word: string) => [...word].sort().join("");
 const dictionary = readFileSync(new URL("../../data/words/5.txt", import.meta.url), "utf-8")
@@ -91,5 +93,23 @@ describe("share text", () => {
     expect(text).toContain("10 Mar 2026");
     expect(text).toContain("https://newsboy.ponti.io/scramble?src=share");
     for (const secret of [...answers, puzzle.finalAnswer]) expect(text).not.toContain(secret);
+  });
+});
+
+describe("tile play", () => {
+  it("accepts only letters the tiles can supply", () => {
+    expect(takeAvailable("LLAZL", "ALL")).toBe("LLA");
+    expect(usedTiles("LA", "ALL")).toEqual([true, true, false]);
+  });
+
+  it("formats time and counts consecutive solved days", () => {
+    expect(formatDuration(65_900)).toBe("1:05");
+    const solved = new Set(["2026-03-08", "2026-03-09", "2026-03-10", "2026-03-06"]);
+    const streak = countStreak(
+      DATE,
+      (key) => solved.has(key),
+      (key) => addDaysToDateKey(key, -1),
+    );
+    expect(streak).toBe(3);
   });
 });
