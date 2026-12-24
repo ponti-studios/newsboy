@@ -195,9 +195,28 @@ publishing goes through `lib/admin/publish.ts`. Every operator write lands in
 `admin_actions`. Player attempts are in `games_attempts`; replacing a played
 puzzle snapshots its earlier version in `game_puzzle_revisions`.
 
+## Word Scramble
+
+`/scramble` is a second daily game that spans all topics. After the topic
+puzzles, `pnpm newsboy:generate` asks the model for one 6–8 letter news word and
+a clue from the freshest pending headlines (`lib/scramble/generate.server.ts`,
+`src/prompts/scramble-generation.md`). Code, not the model, then picks four
+words whose marked letters spell it (`lib/scramble/compose.ts`), and the result
+is stored in `games_scramble_puzzles`. Articles are not marked used.
+
+Generation only fills future dates and never overwrites one; `--force` and
+`--topic` runs do not regenerate it. A date with no row is served from the
+checked-in list in `lib/scramble/puzzles.server.ts`. Answers and the source
+headline stay on the server until solved; progress is saved on the device only.
+
+Hominem owns production migrations, so it needs a matching migration that
+creates the table and records this repository's migration hash before this can
+deploy.
+
 ## API surface
 
 - `GET /api/games` — active game list.
+- `POST /api/scramble/check` — check a Word Scramble word or final answer.
 - `POST /api/events` — privacy-limited first-party game funnel events; answers,
   guesses, and clue text are never accepted.
 - `/admin/analytics` — 45-day topic/source funnel, solve, share, and next-day

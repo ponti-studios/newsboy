@@ -6,7 +6,7 @@ import { TopicIcon, TOPIC_ICON_SLUGS } from "./topic-icon";
 
 describe("TopicIcon", () => {
   it("provides a cacheable SVG image for each Newsboy topic", () => {
-    expect(TOPIC_ICON_SLUGS).toHaveLength(10);
+    expect(TOPIC_ICON_SLUGS).toHaveLength(11);
     for (const slug of TOPIC_ICON_SLUGS) {
       expect(renderToStaticMarkup(createElement(TopicIcon, { slug }))).toContain(
         `src="/topic-icons/${slug}.svg"`,

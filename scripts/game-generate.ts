@@ -20,6 +20,7 @@ import {
 } from "../src/lib/generation/generation-runner";
 import { getGamesForGeneration } from "../src/lib/data/games.server";
 import { backfillPuzzlePublishedAt, countInventoryForRange } from "../src/lib/data/puzzles.server";
+import { generateScrambles } from "../src/lib/scramble/generate.server";
 import { NewsboyGenerationEnv } from "../src/lib/infrastructure/env";
 
 const logger = createLogger();
@@ -162,6 +163,16 @@ async function main() {
           `${circuit.consecutiveFailures} consecutive generation failures — stopping the rest of this run instead of exhausting the attempt budget`,
         );
         break;
+      }
+    }
+    // The scramble draws on every topic, so a --topic run leaves it alone. The
+    // live date is skipped: replacing its fallback would restart players' games.
+    if (args.topics.length === 0 && !circuit.open) {
+      for (const dateKey of range.dateKeys.filter((key) => key > runDateKey)) {
+        const scrambles = await generateScrambles(dateKey);
+        totalGenerated += scrambles.created;
+        totalSkipped += scrambles.existing;
+        totalFailed += scrambles.failed;
       }
     }
     return {

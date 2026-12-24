@@ -7,6 +7,7 @@ type TopicIconName =
   | "politics"
   | "reality"
   | "science"
+  | "scramble"
   | "sports"
   | "technology"
   | "tmz"
@@ -19,6 +20,7 @@ const slugAliases: Readonly<Record<string, TopicIconName>> = {
   politics: "politics",
   reality: "reality",
   science: "science",
+  scramble: "scramble",
   sports: "sports",
   technology: "technology",
   tmz: "tmz",

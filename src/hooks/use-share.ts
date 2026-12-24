@@ -10,6 +10,20 @@ export interface UseShare {
   share: () => Promise<ShareOutcome>;
 }
 
+export async function shareResultText(text: string): Promise<ShareOutcome> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: BRAND_NAME, text });
+      return "shared";
+    }
+
+    window.prompt(`Share your ${BRAND_NAME} result:`, text);
+    return "prompt";
+  } catch (error) {
+    return error instanceof DOMException && error.name === "AbortError" ? "cancelled" : "error";
+  }
+}
+
 export function useShare({
   guesses,
   isSolved,
@@ -33,28 +47,9 @@ export function useShare({
       window.location.origin,
     );
 
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: BRAND_NAME,
-          text: shareText,
-        });
-        onResult("shared");
-        return "shared";
-      }
-
-      window.prompt(`Share your ${BRAND_NAME} result:`, shareText);
-      onResult("prompt");
-      return "prompt";
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        onResult("cancelled");
-        return "cancelled";
-      }
-
-      onResult("error");
-      return "error";
-    }
+    const outcome = await shareResultText(shareText);
+    onResult(outcome);
+    return outcome;
   }, [guesses, isSolved, onResult, topic, topicSlug]);
 
   return { share };
