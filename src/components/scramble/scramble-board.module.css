@@ -332,8 +332,8 @@
 /* The winning word turns to gold, with a glint that keeps passing over it. */
 .final[data-solved="true"] .slot {
   border-color: #a97c10;
-  background: linear-gradient(110deg, #e0ac2b 35%, #fff4c2 48%, #f7cd55 56%, #e0ac2b 68%) 0 0 /
-    300% 100%;
+  background: linear-gradient(110deg, #e0ac2b 35%, #fff4c2 48%, #f7cd55 56%, #e0ac2b 68%) 0 0 / 300%
+    100%;
   color: #3a2803;
   box-shadow: 0 3px 10px rgb(169 124 16 / 0.35);
   animation: scramble-gold 2.2s linear infinite;
