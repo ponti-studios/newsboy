@@ -19,7 +19,7 @@ const answer = (content: object) => ({
 });
 const reply = (...candidates: unknown[]) => answer({ candidates });
 const verdict = (guess: string, over: object = {}) =>
-  answer({ guess, ordinaryWord: true, familyFriendly: true, ...over });
+  answer({ guess, ordinaryWord: true, familyFriendly: true, playful: true, ...over });
 const sent = (call: number) => JSON.parse(chat.mock.calls[call][0].messages[1].content);
 
 describe("checking a candidate", () => {
@@ -64,6 +64,7 @@ describe("drafting a scramble", () => {
   it.each([
     [verdict("FRIGHT"), "solver-got-another-word"],
     [verdict("THRIFT", { ordinaryWord: false }), "not-an-ordinary-word"],
+    [verdict("THRIFT", { playful: false }), "clue-too-plain"],
     [verdict("THRIFT", { familyFriendly: false }), "not-family-friendly"],
   ])("moves to the next candidate when the review fails", async (bad, reason) => {
     chat

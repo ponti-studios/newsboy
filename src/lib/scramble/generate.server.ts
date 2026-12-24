@@ -50,6 +50,7 @@ const reviewSchema = z.object({
   guess: z.string(),
   ordinaryWord: z.boolean(),
   familyFriendly: z.boolean(),
+  playful: z.boolean(),
 });
 
 export type ScrambleCandidate = z.infer<typeof candidateSchema>;
@@ -65,7 +66,8 @@ export type ScrambleRejection =
   | "no-word-set"
   | "solver-got-another-word"
   | "not-an-ordinary-word"
-  | "not-family-friendly";
+  | "not-family-friendly"
+  | "clue-too-plain";
 
 interface ScramblePick {
   finalAnswer: string;
@@ -181,7 +183,9 @@ async function review(pick: ScramblePick) {
         ? "not-an-ordinary-word"
         : !verdict.familyFriendly
           ? "not-family-friendly"
-          : null;
+          : !verdict.playful
+            ? "clue-too-plain"
+            : null;
   return { rejected, costUsd };
 }
 
