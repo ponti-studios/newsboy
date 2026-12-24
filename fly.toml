@@ -6,7 +6,7 @@ primary_region = "sjc"
   NODE_ENV = "production"
   NEWSBOY_APP_URL = "https://newsboy.ponti.io"
   HOMINEM_API_URL = "https://api.ponti.io"
-  HOMINEM_INTERNAL_API_URL = "http://hominem-api.internal:4040"
+  HOMINEM_INTERNAL_API_URL = "http://hominem-api-eu.internal:4040"
 
 [build.args]
   NEWSBOY_APP_URL = "https://newsboy.ponti.io"
