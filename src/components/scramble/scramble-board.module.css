@@ -1,4 +1,20 @@
 .shell {
+  /* One light, from above. Raised things catch it on top and drop a warm
+     shadow; wells sit in shade. */
+  --shade: #2a1c08;
+  --catch: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --lift:
+    0 1px 1px color-mix(in srgb, var(--shade) 14%, transparent),
+    0 3px 6px color-mix(in srgb, var(--shade) 8%, transparent),
+    0 8px 16px color-mix(in srgb, var(--shade) 6%, transparent);
+  --lift-high:
+    0 2px 3px color-mix(in srgb, var(--shade) 14%, transparent),
+    0 8px 14px color-mix(in srgb, var(--shade) 10%, transparent),
+    0 20px 36px color-mix(in srgb, var(--shade) 14%, transparent);
+  --well: inset 0 2px 4px color-mix(in srgb, var(--shade) 16%, transparent);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  container-type: inline-size;
   margin: 0 auto;
   display: flex;
   width: 100%;
@@ -8,18 +24,49 @@
   padding: 0 calc(var(--spacing) * 4) calc(var(--game-safe-bottom) + calc(var(--spacing) * 4));
 }
 
+/* On a phone the tray is pinned where the thumb is. */
+@media (max-width: 40rem) {
+  .shell {
+    padding-bottom: calc(var(--game-safe-bottom) + 6.5rem);
+  }
+
+  .dock {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width: 32rem;
+    margin-inline: auto;
+    background: linear-gradient(transparent, var(--color-surface-page) 30%);
+    padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4)
+      calc(var(--game-safe-bottom) + calc(var(--spacing) * 3));
+  }
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing);
+}
+
 .iconButton {
   display: inline-flex;
   width: 2.75rem;
-  height: 2.75rem;
+  height: 3.25rem;
   flex: none;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
+  box-shadow: var(--lift);
   color: var(--text-primary);
   cursor: pointer;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
 }
 
 .status {
@@ -46,10 +93,23 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--color-surface-navigation);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-surface-navigation), white 16%),
+    var(--color-surface-navigation) 60%
+  );
+  box-shadow: var(--catch), var(--lift);
   color: var(--color-navigation);
   font-weight: 700;
   text-decoration: none;
+  transition:
+    opacity 300ms ease 500ms,
+    translate 300ms var(--game-ease-out) 500ms;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+  }
 }
 
 .done {
@@ -69,11 +129,13 @@
   flex: 1;
   border-radius: 3px;
   background: var(--color-border-subtle);
+  box-shadow: var(--well);
   transition: background-color 300ms ease;
 }
 
 .progress span[data-done="true"] {
   background: var(--color-feedback-correct-bg);
+  box-shadow: var(--catch);
 }
 
 .words {
@@ -88,47 +150,166 @@
 .word,
 .final {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(var(--spacing) * 2);
   border: 2px solid var(--color-border-subtle);
   border-radius: var(--game-radius);
-  background: var(--color-surface-card);
+  background: var(--grain), var(--color-surface-card);
+  box-shadow: var(--lift);
   padding: calc(var(--spacing) * 2);
   transition:
-    border-color 200ms ease,
+    border-color 300ms ease,
     box-shadow 200ms ease,
     transform 200ms var(--game-ease-out);
+}
+
+/* The unfinished row is the finished one waiting for ink: the same letters in
+   the same places. */
+.word {
+  display: grid;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: repeat(var(--letters), minmax(0, 1fr)) 2.75rem;
+  align-items: center;
+  align-content: center;
+  min-height: 3.25rem;
+  border-color: color-mix(in srgb, var(--color-feedback-correct-bg) 35%, transparent);
+  background:
+    var(--grain), color-mix(in srgb, var(--color-feedback-correct-bg) 6%, var(--color-surface-card));
 }
 
 .word[data-active="true"]:not([data-correct="true"]),
 .final[data-active="true"]:not([data-locked="true"]) {
   border-color: var(--text-primary);
-  box-shadow: 0 10px 24px rgb(23 19 13 / 0.14);
+  box-shadow: var(--lift-high);
   transform: translateY(-2px);
 }
 
-.word[data-correct="true"] {
-  overflow: hidden;
-  border-color: var(--color-feedback-correct-accent);
-  background: var(--color-feedback-correct-bg);
-  color: var(--color-feedback-correct-text);
-}
-
-.word[data-fresh="true"] {
-  animation: scramble-shake 450ms var(--game-ease-in-out);
-}
-
-/* A band of light sweeps a freshly solved card. */
-.word[data-fresh="true"]::after {
-  content: "";
+/* The whole row is the button that hands it the tray. */
+.pick {
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.55), transparent 65%);
-  transform: translateX(-100%);
-  animation: scramble-shine 700ms ease 350ms forwards;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pick:disabled {
+  cursor: default;
+}
+
+/* The ink. It and the lettering turn together, so nothing is ever white on
+   white. */
+.word::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-feedback-correct-bg), white 10%),
+    var(--color-feedback-correct-bg) 60%
+  );
+  opacity: 0;
+}
+
+.word[data-correct="true"]::before {
+  opacity: 1;
+}
+
+/* Solving, in order: the last letter lands, the card inks, the letters hop
+   left to right, the tick draws. */
+.word[data-fresh="true"] {
+  --land: 240ms;
+
+  transition:
+    color 300ms ease var(--land),
+    border-color 300ms ease var(--land),
+    box-shadow 300ms ease var(--land),
+    transform 200ms var(--game-ease-out);
+}
+
+.word[data-fresh="true"]::before {
+  transition: opacity 300ms ease var(--land);
+}
+
+.word[data-fresh="true"] .slot {
+  transition: border-color 300ms ease var(--land);
+}
+
+.word .slots {
+  display: grid;
+  grid-column: 1 / span var(--letters);
+  grid-row: 1;
+  grid-template-columns: subgrid;
+  justify-items: center;
+}
+
+/* Taps between the letters fall through to the row. */
+.word .slots,
+.final .slots {
   pointer-events: none;
+}
+
+/* No boxes: a rule to write on, or a ring where the letter gets carried down. */
+:is(.word, .final) .slot {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid transparent;
+  border-bottom-color: color-mix(in srgb, var(--text-primary) 22%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: border-color 250ms ease;
+}
+
+:is(.word, .final) .slot:enabled {
+  pointer-events: auto;
+}
+
+.word .slot[data-marked="true"] {
+  border: 2px dashed var(--color-feedback-present-accent);
+  border-radius: 50%;
+}
+
+.word .slot[data-filled="true"] {
+  border-style: solid;
+}
+
+.word[data-correct="true"] .slot {
+  border-color: transparent;
+}
+
+.word[data-correct="true"] .slot[data-marked="true"] {
+  border-color: currentcolor;
+}
+
+/* A fingertip is wider than a letter. */
+.word .slot:enabled::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.35rem;
+}
+
+.check {
+  grid-column: -2;
+  grid-row: 1;
+  justify-self: end;
+  margin-right: 0.75rem;
+}
+
+.word[data-fresh="true"] .check path {
+  stroke-dasharray: 24;
+  animation: scramble-tick 300ms var(--game-ease-out) 850ms both;
+}
+
+.word[data-correct="true"] {
+  border-color: var(--color-feedback-correct-accent);
+  box-shadow: var(--catch), var(--lift);
+  color: var(--color-feedback-correct-text);
 }
 
 .word[data-missed="true"][data-missed],
@@ -136,13 +317,11 @@
   border-color: var(--color-feedback-error-border);
 }
 
-.word[data-missed="true"] > div:first-of-type,
-.final[data-missed="true"] > div:nth-of-type(2) {
+.word[data-missed="true"] .slots,
+.final[data-missed="true"] .slots {
   animation: scramble-nope 300ms ease;
 }
 
-/* Off-screen but focusable: physical and on-screen keyboards type into it. */
-.typing,
 .srOnly {
   position: absolute;
   width: 1px;
@@ -150,15 +329,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.typing {
-  top: 0;
-  left: 0;
-  border: 0;
-  padding: 0;
-  opacity: 0;
-  font-size: 1rem;
 }
 
 .slots,
@@ -179,7 +349,7 @@
   justify-content: center;
   padding: 0;
   font: inherit;
-  font-size: 1.25rem;
+  font-size: clamp(1.15rem, 6cqi, 1.45rem);
   font-weight: 900;
   color: var(--text-primary);
   touch-action: manipulation;
@@ -189,7 +359,8 @@
   height: 2.25rem;
   border: 2px dashed var(--color-border-subtle);
   border-radius: var(--radius-md);
-  background: transparent;
+  background: color-mix(in srgb, var(--shade) 4%, transparent);
+  box-shadow: var(--well);
 }
 
 .slot[data-marked="true"] {
@@ -215,17 +386,39 @@
 
 .tray {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: calc(var(--spacing) * 2);
 }
 
+/* A fresh hand of letters each time you change rows. */
+.rack {
+  animation: scramble-deal 200ms var(--game-ease-out);
+}
+
+@keyframes scramble-deal {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
 .tile {
-  height: 2.75rem;
+  --edge: color-mix(in oklab, var(--color-feedback-present-accent), black 15%);
+  height: 3.25rem;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--color-surface-navigation);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-surface-navigation), white 20%),
+    var(--color-surface-navigation) 55%,
+    color-mix(in oklab, var(--color-surface-navigation), black 20%)
+  );
   color: var(--color-navigation);
-  box-shadow: 0 4px 0 var(--color-feedback-present-accent);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.5);
+  box-shadow:
+    var(--catch),
+    0 4px 0 var(--edge),
+    0 7px 8px color-mix(in srgb, var(--shade) 25%, transparent);
   cursor: pointer;
   transition:
     transform 90ms ease,
@@ -233,13 +426,18 @@
     opacity 150ms ease;
 }
 
-.tile:hover {
-  transform: translateY(-2px);
+/* Only for a mouse: on touch, hover sticks to the last tile tapped. */
+@media (hover: hover) {
+  .tile:not(:disabled):hover {
+    transform: translateY(-2px);
+  }
 }
 
 .tile:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--color-feedback-present-accent);
+  box-shadow:
+    var(--catch),
+    0 1px 0 var(--edge);
 }
 
 .tile[data-used="true"] {
@@ -249,33 +447,18 @@
   transform: none;
 }
 
-.solvedWord {
-  display: flex;
-  justify-content: space-between;
-  font-size: 1.25rem;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.solvedLetter {
-  display: inline-flex;
-  width: 1.75rem;
-  height: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid transparent;
-  border-radius: 50%;
-}
-
-.solvedLetter[data-marked="true"] {
-  border-color: currentcolor;
-}
-
-.word[data-fresh="true"] .solvedLetter {
-  animation: scramble-wave 450ms var(--game-ease-out) both;
+/* The pop stays listed so a letter still landing isn't cut off. */
+.word[data-fresh="true"] .letter {
+  animation:
+    scramble-pop 200ms var(--game-ease-out) 180ms both,
+    scramble-hop 360ms ease-in-out calc(480ms + var(--i) * 60ms);
 }
 
 .final {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing);
   font-size: var(--text-sm);
 }
 
@@ -283,34 +466,59 @@
   opacity: 0.45;
 }
 
-/* The final clue, cut from the paper and taped up. */
+/* The final clue, torn out of the paper. The shadow sits out here because the
+   tear is a mask, and a mask would cut it off. */
 .clipping {
-  position: relative;
-  margin: calc(var(--spacing) * 1.5) calc(var(--spacing) * 1) 0;
-  border-block: 4px double var(--text-primary);
-  background: var(--color-surface-card);
-  padding: calc(var(--spacing) * 3);
-  box-shadow: 0 8px 20px rgb(23 19 13 / 0.12);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1rem, 4.6vw, 1.2rem);
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: center;
-  text-wrap: balance;
-  rotate: -1deg;
+  margin: 0 var(--spacing);
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--shade) 22%, transparent))
+    drop-shadow(0 6px 10px color-mix(in srgb, var(--shade) 14%, transparent));
+  rotate: -0.6deg;
 }
 
-.clipping::before {
-  content: "";
-  position: absolute;
-  top: -0.75rem;
-  left: 50%;
-  width: 5rem;
-  height: 1.25rem;
-  background: var(--color-feedback-present-accent);
-  opacity: 0.4;
-  translate: -50% 0;
-  rotate: 3deg;
+.paper {
+  --tear-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 8'%3E%3Cpath d='M0 8 L0 2.4 L4 4.4 L7 3.7 L13 0.8 L19 0.7 L24 0.9 L28 3.0 L36 1.2 L40 4.3 L49 4.0 L54 6.4 L57 5.7 L62 1.4 L66 2.4 L74 1.6 L80 4.3 L85 3.8 L89 0.9 L93 4.6 L99 2.4 L105 3.2 L110 5.3 L117 2.0 L124 3.7 L132 4.9 L137 6.4 L140 3.0 L148 1.4 L154 0.7 L161 5.1 L167 5.8 L172 4.7 L179 4.0 L184 5.5 L193 3.3 L200 0.9 L207 4.4 L216 5.4 L221 2.8 L228 0.6 L234 1.5 L237 0.9 L240 2.4 L240 8Z'/%3E%3C/svg%3E");
+  --tear-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 8'%3E%3Cpath d='M0 0 L0 2.0 L9 2.1 L12 3.9 L18 4.3 L22 6.3 L27 6.2 L33 7.4 L36 3.2 L42 4.4 L49 5.3 L53 2.8 L59 3.6 L66 1.7 L71 2.9 L76 4.1 L83 5.6 L87 4.7 L94 4.0 L100 3.6 L104 6.4 L109 2.6 L113 6.8 L117 7.3 L121 4.1 L129 5.5 L134 5.8 L139 2.8 L146 5.9 L149 2.8 L156 2.5 L161 4.2 L169 3.9 L178 6.5 L187 7.2 L192 7.4 L200 3.4 L209 2.7 L218 4.3 L227 3.0 L232 1.7 L237 6.3 L240 2.0 L240 0Z'/%3E%3C/svg%3E");
+
+  display: flow-root;
+  /* Halftone dots fading in from a corner, over the grain. */
+  background:
+    linear-gradient(225deg, transparent 30%, var(--color-surface-card) 62%),
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--text-primary) 22%, transparent) 1px,
+        transparent 1.5px
+      )
+      0 0 / 6px 6px,
+    var(--grain),
+    var(--color-surface-card);
+  padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 4);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.05rem, 5.4cqi, 1.35rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: pretty;
+  mask:
+    var(--tear-top) top / 240px 8px repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 15px) no-repeat,
+    var(--tear-bottom) bottom / 240px 8px repeat-x;
+}
+
+/* A two-line drop cap; where initial-letter is missing, a float stands in. */
+.paper::first-letter {
+  float: left;
+  margin-right: 0.12em;
+  color: var(--color-feedback-present-accent);
+  font-size: 2.55em;
+  line-height: 0.9;
+
+  @supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+    float: none;
+    margin-right: 0.15em;
+    font-size: inherit;
+    line-height: inherit;
+    -webkit-initial-letter: 2;
+    initial-letter: 2;
+  }
 }
 
 .extracted {
@@ -328,7 +536,7 @@
 
 .extracted span[data-filled="true"] {
   color: var(--color-feedback-present-accent);
-  animation: scramble-pop 300ms var(--game-ease-out) 800ms both;
+  animation: scramble-pop 250ms var(--game-ease-out) 1100ms both;
 }
 
 /* The winning word turns to gold, with a glint that keeps passing over it. */
@@ -367,18 +575,20 @@
 
 .message {
   margin: 0;
+  font-weight: 700;
   text-align: center;
   color: var(--color-feedback-error-text);
 }
 
-@keyframes scramble-shake {
-  20%,
-  60% {
-    transform: translateX(-8px);
+@keyframes scramble-hop {
+  50% {
+    transform: translateY(-5px);
   }
-  40%,
-  80% {
-    transform: translateX(8px);
+}
+
+@keyframes scramble-tick {
+  from {
+    stroke-dashoffset: 24;
   }
 }
 
@@ -407,20 +617,47 @@
   }
 }
 
-@keyframes scramble-shine {
-  to {
-    transform: translateX(100%);
+/* Small phones: tighten up so the whole puzzle clears the tray. */
+@media (max-width: 40rem) and (max-height: 37rem) {
+  .shell {
+    gap: calc(var(--spacing) * 1.5);
+    padding-bottom: calc(var(--game-safe-bottom) + 5.5rem);
+  }
+
+  .words {
+    gap: calc(var(--spacing) * 1.5);
+  }
+
+  .word {
+    min-height: 2.75rem;
+    padding-block: var(--spacing);
+  }
+
+  .final {
+    gap: 0;
+    padding-block: var(--spacing);
+  }
+
+  .paper {
+    padding-block: calc(var(--spacing) * 2.5);
+    font-size: 1rem;
+  }
+
+  .tile,
+  .iconButton {
+    height: 2.75rem;
+  }
+
+  .dock {
+    padding-top: calc(var(--spacing) * 3);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shell *,
+  .shell *::before,
   .shell *::after {
     animation: none !important;
     transition: none !important;
-  }
-
-  .word[data-fresh="true"]::after {
-    display: none;
   }
 }

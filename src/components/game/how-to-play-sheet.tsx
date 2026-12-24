@@ -37,8 +37,9 @@ export function HowToPlaySheet({ isScramble = false, rowClassName }: HowToPlaySh
         {isScramble ? (
           <>
             <p className={styles.body}>
-              Unscramble four words by tapping tiles or typing. Tap a placed letter to take it back.
-              The circled letters, rearranged, spell the answer to the clue.
+              Unscramble four words. Pick a row, then tap the letters below, or type on a keyboard.
+              Tap a placed letter to take it back. The circled letters, rearranged, spell the answer
+              to the clue.
             </p>
             <p className={styles.body}>
               There are 20 shared puzzles each day, usually drawn from BBC News and drafted by AI.

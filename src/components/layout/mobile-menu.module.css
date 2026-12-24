@@ -5,8 +5,12 @@
   border: 0;
   border-radius: 9999px;
   padding: 0 calc(var(--spacing) * 4);
-  background: var(--color-surface-navigation);
-  box-shadow: var(--shadow-lg);
+  /* Smoked glass: it floats over the page, so let the page show through. */
+  background: color-mix(in srgb, var(--color-surface-navigation) 90%, transparent);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    var(--shadow-lg);
   cursor: pointer;
 }
 
