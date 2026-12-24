@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  redirect,
   useLoaderData,
   useNavigate,
   useRevalidator,
@@ -18,8 +19,12 @@ import { SCRAMBLES_PER_DAY } from "../lib/scramble/rules";
 export async function loader({ request }: LoaderFunctionArgs) {
   const timeZone = resolveTimeZone(request.headers.get("Cookie"));
   const dateKey = getDateKey(new Date(), timeZone);
-  const asked = Number(new URL(request.url).searchParams.get("n"));
-  const number = Number.isInteger(asked) && asked >= 1 && asked <= SCRAMBLES_PER_DAY ? asked : 1;
+  const asked = new URL(request.url).searchParams.get("n");
+  const number = asked === null ? 1 : Number(asked);
+  // A bare visit resumes; a number we don't have shouldn't pose as the first.
+  if (!Number.isInteger(number) || number < 1 || number > SCRAMBLES_PER_DAY) {
+    throw redirect("/scramble");
+  }
   const puzzle = await loadScramblePuzzle(dateKey, number);
   return { puzzle: toPublicScramble(dateKey, puzzle, number) };
 }

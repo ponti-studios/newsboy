@@ -271,7 +271,10 @@ export async function generateScrambles(
   const since = addDaysToDateKey(dateKey, -REPEAT_WINDOW_DAYS) ?? dateKey;
   const recent = await listScramblesSince(since);
   const today = recent.filter((row) => row.dateUtc === dateKey);
-  const filled = new Set(today.map((row) => row.number));
+  // Older days can hold higher numbers than we make now; those don't count.
+  const filled = new Set(
+    today.map((row) => row.number).filter((number) => number <= SCRAMBLES_PER_DAY),
+  );
   const missing = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => i + 1).filter(
     (number) => !filled.has(number),
   );
