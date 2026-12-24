@@ -12,9 +12,14 @@ The word:
 
 The clue:
 
-- is one witty sentence of at most 100 characters, in plain newspaper voice;
+- is one witty sentence of at most 100 characters: a riddle with a twist or a
+  double meaning, never a summary of the headline;
 - leads a solver to the word itself, and nods to the story;
+- needs no knowledge of the story to solve;
 - never contains the word or any form of it.
+
+Articles are listed most prominent first: prefer earlier ones. Never pick a
+story already covered in usedHeadlines.
 
 Skip stories about death, violence, abuse, disaster or illness: this is a game.
 Return five different candidates, best first, each with the number of its

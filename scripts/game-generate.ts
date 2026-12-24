@@ -20,7 +20,7 @@ import {
 } from "../src/lib/generation/generation-runner";
 import { getGamesForGeneration } from "../src/lib/data/games.server";
 import { backfillPuzzlePublishedAt, countInventoryForRange } from "../src/lib/data/puzzles.server";
-import { generateScramble } from "../src/lib/scramble/generate.server";
+import { generateScrambles } from "../src/lib/scramble/generate.server";
 import { NewsboyGenerationEnv } from "../src/lib/infrastructure/env";
 
 const logger = createLogger();
@@ -169,10 +169,10 @@ async function main() {
     // live date is skipped: replacing its fallback would restart players' games.
     if (args.topics.length === 0 && !circuit.open) {
       for (const dateKey of range.dateKeys.filter((key) => key > runDateKey)) {
-        const outcome = await generateScramble(dateKey);
-        if (outcome === "created") totalGenerated += 1;
-        if (outcome === "exists") totalSkipped += 1;
-        if (outcome === "failed") totalFailed += 1;
+        const scrambles = await generateScrambles(dateKey);
+        totalGenerated += scrambles.created;
+        totalSkipped += scrambles.existing;
+        totalFailed += scrambles.failed;
       }
     }
     return {

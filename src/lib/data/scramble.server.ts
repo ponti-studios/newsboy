@@ -1,35 +1,39 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 
 import { db } from "../infrastructure/db";
-import { articles, scramblePuzzles } from "../infrastructure/db/schema";
+import { scramblePuzzles } from "../infrastructure/db/schema";
 
-export async function findScrambleByDate(dateKey: string) {
+export async function findScramble(dateKey: string, number: number) {
   const [row] = await db
-    .select({ puzzle: scramblePuzzles, url: articles.url, title: articles.title })
+    .select()
     .from(scramblePuzzles)
-    .innerJoin(articles, eq(scramblePuzzles.articleId, articles.id))
-    .where(and(eq(scramblePuzzles.dateUtc, dateKey)))
+    .where(and(eq(scramblePuzzles.dateUtc, dateKey), eq(scramblePuzzles.number, number)))
     .limit(1);
   return row ?? null;
 }
 
-export async function listScrambleAnswersSince(dateKey: string): Promise<string[]> {
-  const rows = await db
-    .select({ answer: scramblePuzzles.finalAnswer })
+/** Every puzzle from `dateKey` on: what's already used, and what's already filled. */
+export async function listScramblesSince(dateKey: string) {
+  return db
+    .select({
+      dateUtc: scramblePuzzles.dateUtc,
+      number: scramblePuzzles.number,
+      finalAnswer: scramblePuzzles.finalAnswer,
+      sourceUrl: scramblePuzzles.sourceUrl,
+      sourceTitle: scramblePuzzles.sourceTitle,
+    })
     .from(scramblePuzzles)
-    .where(gte(scramblePuzzles.dateUtc, dateKey))
-    .orderBy(desc(scramblePuzzles.dateUtc));
-  return rows.map((row) => row.answer);
+    .where(gte(scramblePuzzles.dateUtc, dateKey));
 }
 
-/** A published date is never overwritten: players may already be solving it. */
+/** A published puzzle is never overwritten: players may already be solving it. */
 export async function insertScramble(
   values: typeof scramblePuzzles.$inferInsert,
 ): Promise<boolean> {
   const rows = await db
     .insert(scramblePuzzles)
     .values(values)
-    .onConflictDoNothing({ target: scramblePuzzles.dateUtc })
+    .onConflictDoNothing({ target: [scramblePuzzles.dateUtc, scramblePuzzles.number] })
     .returning({ id: scramblePuzzles.id });
   return rows.length > 0;
 }

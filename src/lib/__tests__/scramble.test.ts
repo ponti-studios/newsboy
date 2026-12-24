@@ -10,7 +10,7 @@ import {
 } from "../scramble/game.server";
 import { SCRAMBLE_PUZZLES } from "../scramble/puzzles.server";
 import { takeAvailable, usedTiles } from "../scramble/play";
-import { extractLetters } from "../scramble/rules";
+import { extractLetters, SCRAMBLES_PER_DAY } from "../scramble/rules";
 
 const letters = (word: string) => [...word].sort().join("");
 const dictionary = readFileSync(new URL("../../data/words/5.txt", import.meta.url), "utf-8")
@@ -46,6 +46,11 @@ describe("daily selection", () => {
     expect(getFallbackPuzzle("2026-03-11")).not.toBe(puzzle);
     expect(getFallbackPuzzle("2026-01-01")).toBe(SCRAMBLE_PUZZLES[0]);
     expect(getFallbackPuzzle("2025-12-31")).toBe(SCRAMBLE_PUZZLES.at(-1));
+  });
+
+  it("gives each of a day's numbers its own stand-in", () => {
+    const day = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => getFallbackPuzzle(DATE, i + 1));
+    expect(new Set(day).size).toBe(SCRAMBLES_PER_DAY);
   });
 
   it("does not send answers to the browser", () => {

@@ -41,8 +41,8 @@ export function HowToPlaySheet({ isScramble = false, rowClassName }: HowToPlaySh
               The circled letters, rearranged, spell the answer to the clue.
             </p>
             <p className={styles.body}>
-              There&apos;s one shared scramble each day, usually drawn from the news and drafted by
-              AI. This device saves your progress.
+              There are 20 shared puzzles each day, usually drawn from BBC News and drafted by AI.
+              Skip any you like. This device saves your progress.
             </p>
           </>
         ) : (

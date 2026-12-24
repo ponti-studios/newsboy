@@ -22,7 +22,44 @@
   cursor: pointer;
 }
 
+.status {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+}
+
+/* Tall enough to tap, without making the row any taller. */
+.count {
+  margin: calc(var(--spacing) * -3) 0;
+  padding: calc(var(--spacing) * 3) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.next {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--color-surface-navigation);
+  color: var(--color-navigation);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.done {
+  margin: 0;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
 .progress {
+  flex: 1;
   display: flex;
   gap: var(--spacing);
 }

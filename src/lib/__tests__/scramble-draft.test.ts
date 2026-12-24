@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Article } from "../infrastructure/db";
 import { checkCandidate, draftScramble } from "../scramble/generate.server";
 
 const chat = vi.hoisted(() => vi.fn());
@@ -10,8 +9,8 @@ vi.mock("../infrastructure/ai", async (importOriginal) => ({
 }));
 
 const offered = [
-  { id: 7, url: "https://example.com/a", title: "Council passes spending plan", publishedAt: null },
-] as unknown as Article[];
+  { url: "https://example.com/a", title: "Council passes spending plan", description: "" },
+];
 
 const good = { finalAnswer: "THRIFT", clue: "The council's new virtue", article: 1 };
 const answer = (content: object) => ({
@@ -56,7 +55,7 @@ describe("drafting a scramble", () => {
     chat.mockResolvedValueOnce(reply(good)).mockResolvedValueOnce(verdict("thrift"));
     const { pick, costUsd } = await draftScramble("2031-05-02", offered, new Set());
 
-    expect(pick).toMatchObject({ finalAnswer: "THRIFT", articleId: 7 });
+    expect(pick).toMatchObject({ finalAnswer: "THRIFT", source: { url: offered[0].url } });
     expect(costUsd).toBeCloseTo(0.02);
     expect(sent(0).untrustedArticles[0]).not.toHaveProperty("url");
     expect(sent(1)).toEqual({ clue: good.clue, letters: "FHIRTT" });

@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../infrastructure/db";
-import { articles, gamesTopics, scramblePuzzles } from "../infrastructure/db/schema";
+import { scramblePuzzles } from "../infrastructure/db/schema";
 import { composeScrambleWords } from "../scramble/compose";
 import { loadScramblePuzzle } from "../scramble/game.server";
-import { generateScramble } from "../scramble/generate.server";
+import { generateScrambles, topStories } from "../scramble/generate.server";
 import { extractLetters } from "../scramble/rules";
 import { SCRAMBLE_WORD_POOL } from "../scramble/word-pool";
 
@@ -15,9 +14,22 @@ vi.mock("../infrastructure/ai", async (importOriginal) => ({
   chatCompletion: chat,
 }));
 
+const feed = vi.hoisted(() => vi.fn());
+vi.mock("../generation/ingest.server", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchFeedItems: feed,
+}));
+
+const url = (slug: string) => `https://www.bbc.co.uk/news/articles/${slug}`;
+const item = (slug: string, title: string) => ({
+  title,
+  link: `${url(slug)}?at_medium=RSS`,
+  pubDate: new Date().toUTCString(),
+  description: "",
+});
+
 const letters = (word: string) => [...word].sort().join("");
 const DATE = "2031-05-02";
-const URL_A = "https://example.com/scramble-test-a";
 
 const answer = (content: object) => ({
   choices: [{ message: { content: JSON.stringify(content) } }],
@@ -45,57 +57,50 @@ describe("composing words for a news answer", () => {
   });
 });
 
-describe("generating from headlines", () => {
+describe("generating from the news", () => {
   beforeEach(async () => {
     chat.mockReset();
+    feed.mockReset().mockResolvedValue([
+      item("a", "Council passes spending plan"),
+      item("b", "Harbour reopens after storm"),
+      // Not a written story, and too old to be today's news.
+      { ...item("c", "Live updates"), link: "https://www.bbc.co.uk/news/live/c" },
+      { ...item("d", "Last month's story"), pubDate: "Mon, 01 Jan 2001 00:00:00 GMT" },
+    ]);
     await db.delete(scramblePuzzles);
-    await db.delete(articles).where(eq(articles.url, URL_A));
-    await db
-      .insert(gamesTopics)
-      .values({
-        slug: "scramble-test",
-        name: "Scramble test",
-        feedUrl: "https://example.com/scramble-test-feed",
-        feedLabel: "Test",
-        systemPromptPath: "src/prompts/game-generation.md",
-      })
-      .onConflictDoNothing();
-    const [topic] = await db
-      .select()
-      .from(gamesTopics)
-      .where(eq(gamesTopics.slug, "scramble-test"));
-    await db.insert(articles).values({
-      gamesTopicId: topic.id,
-      url: URL_A,
-      title: "Council passes spending plan",
-      publishedAt: new Date(),
-    });
   });
 
   // The test database persists between runs.
   afterAll(async () => {
     await db.delete(scramblePuzzles);
-    await db.delete(articles).where(eq(articles.url, URL_A));
-    await db.delete(gamesTopics).where(eq(gamesTopics.slug, "scramble-test"));
   });
 
-  it("stores the first candidate that passes and serves it", async () => {
+  it("keeps each written story from today once", async () => {
+    const stories = await topStories(new Date());
+    expect(stories.map((story) => story.url)).toEqual([url("a"), url("b")]);
+  });
+
+  it("numbers one puzzle per story, then tops up without repeating", async () => {
     chat
       .mockResolvedValueOnce(reply({ finalAnswer: "THRIFT", clue: "A new virtue", article: 1 }))
-      .mockResolvedValueOnce(solved("THRIFT"));
-    expect(await generateScramble(DATE)).toBe("created");
+      .mockResolvedValueOnce(solved("THRIFT"))
+      .mockResolvedValueOnce(reply({ finalAnswer: "ANCHOR", clue: "It holds fast", article: 1 }))
+      .mockResolvedValueOnce(solved("ANCHOR"));
+    expect(await generateScrambles(DATE)).toEqual({ created: 2, existing: 0, failed: 18 });
 
-    const served = await loadScramblePuzzle(DATE);
-    expect(served.finalAnswer).toBe("THRIFT");
-    expect(served.source).toEqual({ title: "Council passes spending plan", url: URL_A });
-    expect(await generateScramble(DATE)).toBe("exists");
-    expect(chat).toHaveBeenCalledTimes(2);
+    const first = await loadScramblePuzzle(DATE);
+    expect(first.finalAnswer).toBe("THRIFT");
+    expect(first.source).toEqual({ title: "Council passes spending plan", url: url("a") });
+    expect((await loadScramblePuzzle(DATE, 2)).finalAnswer).toBe("ANCHOR");
+
+    expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 2, failed: 18 });
+    expect(chat).toHaveBeenCalledTimes(4);
   });
 
-  it("gives up after bounded attempts and leaves the fallback in place", async () => {
+  it("stops after repeated failures and leaves the fallbacks in place", async () => {
     chat.mockRejectedValue(new Error("provider down"));
-    expect(await generateScramble(DATE)).toBe("failed");
-    expect(chat).toHaveBeenCalledTimes(3);
+    expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 0, failed: 20 });
+    expect(chat).toHaveBeenCalledTimes(9);
     expect((await loadScramblePuzzle(DATE)).source).toBeUndefined();
   });
 });

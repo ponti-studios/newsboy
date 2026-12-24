@@ -1,37 +1,41 @@
 import { z } from "zod";
 
-import { getPendingArticlesForGame } from "../data/articles.server";
-import { getActiveGames } from "../data/games.server";
+import { insertScramble, listScramblesSince } from "../data/scramble.server";
 import {
-  findScrambleByDate,
-  insertScramble,
-  listScrambleAnswersSince,
-} from "../data/scramble.server";
-import {
-  articleToFeedItem,
   getConfiguredMaxTokens,
   getConfiguredReasoningEffort,
   getSystemPromptForGame,
 } from "../generation/candidate-generator.server";
 import { containsPromptControlText } from "../generation/candidate-validation";
+import { fetchFeedItems } from "../generation/ingest.server";
 import {
   chatCompletion,
   getConfiguredTextModel,
   type ChatReasoningEffort,
 } from "../infrastructure/ai";
-import type { Article } from "../infrastructure/db";
 import { createLogger } from "../logger.server";
 import { addDaysToDateKey } from "../puzzle/date";
 import { composeScrambleWords } from "./compose";
-import { normalizeLetters } from "./rules";
-import type { ScrambleWord } from "./types";
+import { normalizeLetters, SCRAMBLES_PER_DAY } from "./rules";
+import type { ScrambleSource, ScrambleWord } from "./types";
 
 const logger = createLogger();
 const DRAFT_PROMPT_PATH = "src/prompts/scramble-generation.md";
 const REVIEW_PROMPT_PATH = "src/prompts/scramble-review.md";
-const ARTICLES_PER_TOPIC = 3;
+/** BBC's editorial ranking first; the sections only top it up to a full day. */
+export const FEEDS = [
+  "https://feeds.bbci.co.uk/news/rss.xml",
+  "https://feeds.bbci.co.uk/news/world/rss.xml",
+  "https://feeds.bbci.co.uk/news/business/rss.xml",
+  "https://feeds.bbci.co.uk/news/technology/rss.xml",
+  "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+  "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+];
+const MAX_STORIES = 60;
 const FRESH_HOURS = 48;
-const REPEAT_WINDOW_DAYS = 90;
+const REPEAT_WINDOW_DAYS = 30;
+/** This many numbers failing in a row means something's wrong, not bad luck. */
+const MAX_FAILURES_IN_A_ROW = 3;
 const MAX_ATTEMPTS = 3;
 const MAX_CLUE_LENGTH = 100;
 const CANDIDATES_PER_ATTEMPT = 5;
@@ -66,14 +70,14 @@ export type ScrambleRejection =
 interface ScramblePick {
   finalAnswer: string;
   clue: string;
-  articleId: number;
+  source: ScrambleSource;
   words: ScrambleWord[];
 }
 
 /** Everything code can check for free, before paying for a review. */
 export function checkCandidate(
   candidate: ScrambleCandidate,
-  offered: readonly Article[],
+  offered: readonly ScrambleSource[],
   excluded: ReadonlySet<string>,
   random: () => number = Math.random,
 ): { pick: ScramblePick } | { rejected: ScrambleRejection } {
@@ -93,16 +97,31 @@ export function checkCandidate(
   if (containsPromptControlText(clue)) return { rejected: "clue-unsafe" };
   const words = composeScrambleWords(finalAnswer, random);
   if (!words) return { rejected: "no-word-set" };
-  return { pick: { finalAnswer, clue, articleId: article.id, words } };
+  return { pick: { finalAnswer, clue, source: { title: article.title, url: article.url }, words } };
 }
 
-async function freshArticles(now: Date): Promise<Article[]> {
-  const games = await getActiveGames();
-  const batches = await Promise.all(
-    games.map((game) => getPendingArticlesForGame(game, ARTICLES_PER_TOPIC)),
-  );
+export interface Story extends ScrambleSource {
+  description: string;
+}
+
+/** Recent written stories from the feeds, in rank order, without repeats. */
+export async function topStories(now: Date): Promise<Story[]> {
   const cutoff = now.getTime() - FRESH_HOURS * 3_600_000;
-  return batches.flat().filter((article) => (article.publishedAt?.getTime() ?? 0) >= cutoff);
+  const feeds = await Promise.allSettled(FEEDS.map((feed) => fetchFeedItems(feed)));
+  const stories = new Map<string, Story>();
+  for (const feed of feeds) {
+    if (feed.status === "rejected") {
+      logger.warn({ event: "scramble.feed.failed", error: String(feed.reason) }, "feed failed");
+      continue;
+    }
+    for (const { title, description, link, pubDate } of feed.value) {
+      const url = link.split(/[?#]/)[0];
+      // Live pages and clips have too little text to clue from.
+      if (!url.includes("/articles/") || !(Date.parse(pubDate) >= cutoff)) continue;
+      if (!stories.has(url)) stories.set(url, { url, title, description });
+    }
+  }
+  return [...stories.values()].slice(0, MAX_STORIES);
 }
 
 async function askModel(promptPath: string, input: object, name: string, schema: object) {
@@ -172,8 +191,9 @@ async function review(pick: ScramblePick) {
  */
 export async function draftScramble(
   dateKey: string,
-  offered: readonly Article[],
+  offered: readonly Story[],
   used: ReadonlySet<string>,
+  usedHeadlines: readonly string[] = [],
 ): Promise<{ pick: ScramblePick | null; costUsd: number }> {
   const excluded = new Set(used);
   const rejections: { finalAnswer: string; reason: ScrambleRejection }[] = [];
@@ -195,10 +215,12 @@ export async function draftScramble(
           dateKey,
           excludedAnswers: [...excluded],
           rejectedSoFar: rejections,
-          untrustedArticles: offered.map((article, i) => {
-            const { title, description } = articleToFeedItem(article);
-            return { article: i + 1, title, description };
-          }),
+          usedHeadlines,
+          untrustedArticles: offered.map(({ title, description }, i) => ({
+            article: i + 1,
+            title,
+            description,
+          })),
         },
         "scramble_response",
         draftJsonSchema(offered.length),
@@ -232,41 +254,73 @@ export async function draftScramble(
   return { pick: null, costUsd };
 }
 
-export type ScrambleOutcome = "created" | "exists" | "failed";
+export interface ScrambleDayResult {
+  created: number;
+  existing: number;
+  failed: number;
+}
 
 /**
- * Gap-fills one date from the freshest headlines across the active topics. A
- * date it can't fill keeps serving a checked-in puzzle.
+ * Gap-fills a date's set from the day's top stories, one story per puzzle. A
+ * number it can't fill keeps serving a checked-in puzzle.
  */
-export async function generateScramble(
+export async function generateScrambles(
   dateKey: string,
   now = new Date(),
-): Promise<ScrambleOutcome> {
-  if (await findScrambleByDate(dateKey)) return "exists";
-
-  const offered = await freshArticles(now);
-  if (offered.length === 0) {
-    logger.warn({ event: "scramble.generate.noArticles", dateKey }, "no fresh headlines");
-    return "failed";
-  }
+): Promise<ScrambleDayResult> {
   const since = addDaysToDateKey(dateKey, -REPEAT_WINDOW_DAYS) ?? dateKey;
-  const used = new Set(await listScrambleAnswersSince(since));
+  const recent = await listScramblesSince(since);
+  const today = recent.filter((row) => row.dateUtc === dateKey);
+  const filled = new Set(today.map((row) => row.number));
+  const missing = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => i + 1).filter(
+    (number) => !filled.has(number),
+  );
+  const result = { created: 0, existing: filled.size, failed: 0 };
+  if (missing.length === 0) return result;
 
-  const { pick, costUsd } = await draftScramble(dateKey, offered, used);
-  if (!pick) {
-    logger.error(
-      { event: "scramble.generate.exhausted", dateKey, costUsd },
-      "no publishable scramble",
-    );
-    return "failed";
+  const usedUrls = new Set(recent.map((row) => row.sourceUrl));
+  let offered = (await topStories(now)).filter((story) => !usedUrls.has(story.url));
+  const used = new Set(recent.map((row) => row.finalAnswer));
+  const headlines = today.map((row) => row.sourceTitle);
+  let failuresInARow = 0;
+
+  for (const number of missing) {
+    if (offered.length === 0 || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
+    const { pick, costUsd } = await draftScramble(dateKey, offered, used, headlines);
+    if (!pick) {
+      failuresInARow++;
+      logger.error(
+        { event: "scramble.generate.exhausted", dateKey, number, costUsd },
+        "no publishable scramble",
+      );
+      continue;
+    }
+    failuresInARow = 0;
+    const { source, words, ...puzzle } = pick;
+    const inserted = await insertScramble({
+      ...puzzle,
+      words: words.map((word) => ({ ...word, positions: [...word.positions] })),
+      sourceUrl: source.url,
+      sourceTitle: source.title,
+      dateUtc: dateKey,
+      number,
+      model: getConfiguredTextModel(),
+      costUsd,
+    });
+    offered = offered.filter((story) => story.url !== source.url);
+    used.add(pick.finalAnswer);
+    headlines.push(source.title);
+    if (inserted) {
+      result.created++;
+      logger.info(
+        { event: "scramble.generate.created", dateKey, number, costUsd },
+        "scramble created",
+      );
+    }
   }
-  await insertScramble({
-    ...pick,
-    words: pick.words.map((word) => ({ ...word, positions: [...word.positions] })),
-    dateUtc: dateKey,
-    model: getConfiguredTextModel(),
-    costUsd,
-  });
-  logger.info({ event: "scramble.generate.created", dateKey, costUsd }, "scramble created");
-  return "created";
+  result.failed = SCRAMBLES_PER_DAY - result.existing - result.created;
+  if (result.failed > 0) {
+    logger.warn({ event: "scramble.generate.short", dateKey, ...result }, "day not filled");
+  }
+  return result;
 }

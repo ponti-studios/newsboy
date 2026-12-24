@@ -21,6 +21,8 @@ export interface ScramblePuzzle {
 /** What the browser is allowed to see. */
 export interface PublicScramblePuzzle {
   dateKey: string;
+  /** 1-based place in the day's set. */
+  number: number;
   /** Changes if the date's puzzle does, so stale progress is not mixed in. */
   id: string;
   fromNews: boolean;

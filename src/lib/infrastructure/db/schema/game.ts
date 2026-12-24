@@ -389,25 +389,29 @@ export type AdminAction = typeof adminActions.$inferSelect;
 export type NewAdminAction = typeof adminActions.$inferInsert;
 
 // ── games_scramble_puzzles ────────────────────────────────────────────────
-// Entity: the news-driven Word Scramble for one date. Separate from
-// games_puzzles, which is per topic and fixed at a five-letter answer.
+// Entity: one of a date's news-driven Hot Types. Separate from games_puzzles,
+// which is per topic and fixed at a five-letter answer. The story comes straight
+// from a news feed, so it is kept here rather than in articles.
 
 export const scramblePuzzles = labs.table(
   "games_scramble_puzzles",
   {
     id: serial("id").primaryKey(),
     dateUtc: date("date_utc").notNull(),
+    /** 1-based place in the day's set. */
+    number: integer("number").notNull(),
     clue: text("clue").notNull(),
     finalAnswer: text("final_answer").notNull(),
     words: jsonb("words")
       .$type<{ answer: string; scramble: string; positions: number[] }[]>()
       .notNull(),
-    articleId: integer("article_id")
-      .notNull()
-      .references(() => articles.id, { onDelete: "restrict" }),
+    sourceUrl: text("source_url").notNull(),
+    sourceTitle: text("source_title").notNull(),
     model: text("model").notNull(),
     costUsd: doublePrecision("cost_usd"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [uniqueIndex("games_scramble_puzzles_date_idx").on(table.dateUtc)],
+  (table) => [
+    uniqueIndex("games_scramble_puzzles_date_number_idx").on(table.dateUtc, table.number),
+  ],
 );

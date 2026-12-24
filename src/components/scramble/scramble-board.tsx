@@ -1,5 +1,6 @@
 import { Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { playCue } from "../../lib/scramble/feel";
 import {
@@ -10,7 +11,12 @@ import {
 } from "../../lib/scramble/local-scramble";
 import { burstConfetti, flyLetter } from "../../lib/scramble/motion";
 import { takeAvailable, usedTiles } from "../../lib/scramble/play";
-import { extractLetters, normalizeLetters, SCRAMBLE_NAME } from "../../lib/scramble/rules";
+import {
+  extractLetters,
+  normalizeLetters,
+  SCRAMBLE_NAME,
+  SCRAMBLES_PER_DAY,
+} from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
@@ -62,7 +68,7 @@ function showAboveKeyboard() {
 }
 
 export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
-  const { dateKey, id, words, finalLength } = puzzle;
+  const { dateKey, number, id, words, finalLength } = puzzle;
   const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(id, words.length));
   const [isLoaded, setIsLoaded] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -88,17 +94,17 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   };
 
   useEffect(() => {
-    const saved = loadLocalScramble(dateKey, id, words.length);
+    const saved = loadLocalScramble(dateKey, number, id, words.length);
     live.current = saved;
     setState(saved);
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
-  }, [dateKey, id, words.length]);
+  }, [dateKey, number, id, words.length]);
 
   useEffect(() => {
-    if (isLoaded) saveLocalScramble(dateKey, state);
-  }, [dateKey, isLoaded, state]);
+    if (isLoaded) saveLocalScramble(dateKey, number, state);
+  }, [dateKey, number, isLoaded, state]);
 
   // Start typing straight away with a mouse; never summon a touch keyboard.
   useEffect(() => {
@@ -192,7 +198,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     if (value.length !== words[index].scramble.length) return;
 
     try {
-      const { correct } = await check({ dateKey, id, index, answer: value });
+      const { correct } = await check({ dateKey, number, id, index, answer: value });
       if (live.current.words[index] !== value || live.current.correct[index]) return;
       if (correct) solveWord(index);
       else miss(index);
@@ -205,6 +211,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     try {
       const { correct: solved, source } = await check({
         dateKey,
+        number,
         id,
         words: live.current.words,
         finalAnswer: value,
@@ -277,18 +284,35 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     <main className={styles.shell} onFocus={() => window.setTimeout(showAboveKeyboard, 350)}>
       {/* The navbar shows the name; this keeps the page's heading for screen readers. */}
       <h1 className={styles.srOnly}>{SCRAMBLE_NAME}</h1>
-      <div
-        className={styles.progress}
-        role="progressbar"
-        aria-label="Puzzle progress"
-        aria-valuemin={0}
-        aria-valuemax={words.length + 1}
-        aria-valuenow={solvedCount}
-      >
-        {Array.from({ length: words.length + 1 }, (_, i) => (
-          <span data-done={i < solvedCount} key={i} />
-        ))}
+      <div className={styles.status}>
+        <div
+          className={styles.progress}
+          role="progressbar"
+          aria-label="Puzzle progress"
+          aria-valuemin={0}
+          aria-valuemax={words.length + 1}
+          aria-valuenow={solvedCount}
+        >
+          {Array.from({ length: words.length + 1 }, (_, i) => (
+            <span data-done={i < solvedCount} key={i} />
+          ))}
+        </div>
+        {/* Also the way past one you're stuck on. */}
+        {number < SCRAMBLES_PER_DAY ? (
+          <Link
+            to={`?n=${number + 1}`}
+            className={styles.count}
+            aria-label={`${number} of ${SCRAMBLES_PER_DAY}, skip to the next`}
+          >
+            {number} of {SCRAMBLES_PER_DAY} ›
+          </Link>
+        ) : (
+          <span className={styles.count}>
+            {number} of {SCRAMBLES_PER_DAY}
+          </span>
+        )}
       </div>
+
       {!allCorrect && clipping}
 
       <ol className={styles.words}>
@@ -447,6 +471,15 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
           {message}
         </p>
       </section>
+
+      {state.solved &&
+        (number < SCRAMBLES_PER_DAY ? (
+          <Link to={`?n=${number + 1}`} className={styles.next}>
+            Next Hot Type
+          </Link>
+        ) : (
+          <p className={styles.done}>That&apos;s all {SCRAMBLES_PER_DAY}. More tomorrow.</p>
+        ))}
     </main>
   );
 }
