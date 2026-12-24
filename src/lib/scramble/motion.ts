@@ -1,7 +1,27 @@
+import { flushSync } from "react-dom";
+
 /** One-off flourishes drawn over the page. All are skipped for reduced motion. */
 
 function reducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Runs a synchronous reorder, then slides each element from where it was. */
+export function slideFrom(elements: Iterable<Element>, change: () => void): void {
+  const before = Array.from(elements, (el) => [el, el.getBoundingClientRect().left] as const);
+  flushSync(change);
+  if (reducedMotion()) return;
+  for (const [el, left] of before) {
+    const dx = left - el.getBoundingClientRect().left;
+    if (!dx) continue;
+    el.animate(
+      [{ translate: `${dx}px 0` }, { translate: `${dx / 2}px -10px` }, { translate: "0 0" }],
+      {
+        duration: 320,
+        easing: "cubic-bezier(.3,.7,.3,1)",
+      },
+    );
+  }
 }
 
 /** Arcs a copy of a letter from one element to another. */
@@ -17,17 +37,21 @@ export function flyLetter(
   const ghost = document.createElement("span");
   ghost.textContent = letter;
   ghost.setAttribute("aria-hidden", "true");
-  ghost.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--color-surface-navigation);color:var(--color-navigation);font-weight:900;font-size:1.25rem;box-shadow:0 10px 20px rgb(0 0 0 / .25);pointer-events:none;z-index:100`;
+  ghost.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--color-surface-navigation);color:var(--color-navigation);font-weight:900;font-size:1.25rem;box-shadow:0 10px 20px rgb(0 0 0 / .25);pointer-events:none;z-index:100;opacity:0`;
   document.body.append(ghost);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2);
   const dy = b.top + b.height / 2 - (a.top + a.height / 2);
   const flight = ghost.animate(
     [
-      { transform: "translate(0, 0) scale(1)" },
-      { transform: `translate(${dx / 2}px, ${dy / 2 - 36}px) scale(1.25) rotate(8deg)` },
-      { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})` },
+      { opacity: 1, transform: "translate(0, 0) scale(1)" },
+      {
+        opacity: 1,
+        transform: `translate(${dx / 2}px, ${dy / 2 - 36}px) scale(1.25) rotate(8deg)`,
+      },
+      { opacity: 1, transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})` },
     ],
-    { duration, delay, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" },
+    // Unseen until it sets off, or it would sit on its letter through the delay.
+    { duration, delay, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" },
   );
   flight.onfinish = flight.oncancel = () => ghost.remove();
 }

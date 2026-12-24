@@ -1,5 +1,5 @@
-import { Shuffle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Delete, ExternalLink, Shuffle } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
 import { playCue } from "../../lib/scramble/feel";
@@ -9,7 +9,7 @@ import {
   saveLocalScramble,
   type LocalScrambleState,
 } from "../../lib/scramble/local-scramble";
-import { burstConfetti, flyLetter } from "../../lib/scramble/motion";
+import { burstConfetti, flyLetter, slideFrom } from "../../lib/scramble/motion";
 import { takeAvailable, usedTiles } from "../../lib/scramble/play";
 import {
   extractLetters,
@@ -18,6 +18,8 @@ import {
   SCRAMBLES_PER_DAY,
 } from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
+import resultStyles from "../game/game-result.module.css";
+import { NewsCard } from "../game/news-card";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
 
@@ -37,36 +39,6 @@ async function check(body: object): Promise<{ correct: boolean; source?: Scrambl
   return (await response.json()) as { correct: boolean; source?: ScrambleSource };
 }
 
-/** Only a keyboard takes this much; a browser toolbar collapsing doesn't. */
-function isKeyboardUp(view: VisualViewport) {
-  return document.documentElement.clientHeight - view.height >= 150;
-}
-
-/**
- * With a touch keyboard up, bring the card being typed in to the top of what's
- * still visible. Returns false when there's no keyboard to dodge.
- */
-function showAboveKeyboard() {
-  const view = window.visualViewport;
-  if (!view || !isKeyboardUp(view)) return false;
-  const card = document.activeElement?.closest("li, section");
-  if (!card) return false;
-  const header = document.querySelector("header")?.offsetHeight ?? 0;
-  // Too short for the whole final card: start at its letters, not its clue.
-  const target =
-    card.getBoundingClientRect().height > view.height - header
-      ? (card.querySelector("[data-testid='scramble-extracted']") ?? card)
-      : card;
-  // How far the keyboard has panned the view past what rects are measured from.
-  // Safari's rects already include it; `view.offsetTop` would count it twice there.
-  const pan = view.pageTop - window.scrollY;
-  window.scrollBy({
-    top: target.getBoundingClientRect().top - pan - header,
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-  });
-  return true;
-}
-
 export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const { dateKey, number, id, words, finalLength } = puzzle;
   const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(id, words.length));
@@ -82,11 +54,10 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
 
   // Mirrors state for handlers, so rapid taps and slow responses see the latest.
   const live = useRef(state);
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const slotRows = useRef<(HTMLDivElement | null)[]>([]);
-  const finalInput = useRef<HTMLInputElement>(null);
   const finalRow = useRef<HTMLDivElement>(null);
   const extractRow = useRef<HTMLDivElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
 
   const update = (change: (prev: LocalScrambleState) => LocalScrambleState) => {
     live.current = change(live.current);
@@ -94,40 +65,27 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   };
 
   useEffect(() => {
-    const saved = loadLocalScramble(dateKey, number, id, words.length);
+    const stored = loadLocalScramble(dateKey, number, id, words.length);
+    // A full row that never got its answer back would sit there with no tiles
+    // left, so hand those letters back.
+    const saved = {
+      ...stored,
+      words: stored.words.map((word, i) =>
+        !stored.correct[i] && word.length === words[i].scramble.length ? "" : word,
+      ),
+      finalAnswer:
+        !stored.solved && stored.finalAnswer.length === finalLength ? "" : stored.finalAnswer,
+    };
     live.current = saved;
     setState(saved);
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
-  }, [dateKey, number, id, words.length]);
+  }, [dateKey, number, id, words, finalLength]);
 
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, number, state);
   }, [dateKey, number, isLoaded, state]);
-
-  // Start typing straight away with a mouse; never summon a touch keyboard.
-  useEffect(() => {
-    if (isLoaded && window.matchMedia("(pointer: fine)").matches) {
-      inputs.current[live.current.correct.indexOf(false)]?.focus({ preventScroll: true });
-    }
-  }, [isLoaded]);
-
-  // The keyboard slides in after focus lands, so line the card up once it has.
-  // Only as it opens: Safari keeps resizing the view while you swipe, and
-  // lining up again each time would drag the page back.
-  useEffect(() => {
-    const view = window.visualViewport;
-    if (!view) return;
-    let wasUp = isKeyboardUp(view);
-    const onResize = () => {
-      const up = isKeyboardUp(view);
-      if (up && !wasUp) showAboveKeyboard();
-      wasUp = up;
-    };
-    view.addEventListener("resize", onResize);
-    return () => view.removeEventListener("resize", onResize);
-  }, []);
 
   const allCorrect = state.correct.every(Boolean);
   const extracted = words.map((word, i) =>
@@ -136,29 +94,6 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       : "·".repeat(word.positions.length),
   );
   const extractedLetters = extracted.join("").replaceAll("·", "");
-
-  const moveOn = (from: number, correct: boolean[]) => {
-    const next = words
-      .map((_, offset) => (from + offset + 1) % words.length)
-      .find((i) => !correct[i]);
-    const input = next === undefined ? finalInput.current : inputs.current[next];
-    const typing = document.activeElement === inputs.current[from];
-    setActive(next ?? FINAL);
-    // Hand over focus now: once the solved card's input unmounts, the touch
-    // keyboard closes and code can't reopen it.
-    if (typing && input) {
-      // The final field's own enable only arrives with the next render.
-      input.disabled = false;
-      input.focus({ preventScroll: true });
-    }
-    window.setTimeout(() => {
-      if (showAboveKeyboard()) return;
-      (next === undefined ? finalRow.current : slotRows.current[next])?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    }, 350);
-  };
 
   const solveWord = (index: number) => {
     const word = words[index];
@@ -170,19 +105,40 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         value[position - 1],
         slotRows.current[index]?.children[position - 1],
         extractRow.current?.children[offset + i],
-        { delay: 150 + i * 120, duration: 650 },
+        // Once the card has turned, so there is one thing to watch at a time.
+        { delay: 600 + i * 90, duration: 500 },
       );
     });
     update((prev) => ({ ...prev, correct: prev.correct.map((c, i) => i === index || c) }));
     setFresh((prev) => [...prev, index]);
     playCue("solve");
-    if (active === index) moveOn(index, live.current.correct);
+    // On to the next word, unless they've already picked another row.
+    const next = words
+      .map((_, offset) => (index + offset + 1) % words.length)
+      .find((i) => !live.current.correct[i]);
+    setActive((current) => (current === index ? (next ?? FINAL) : current));
   };
 
-  const miss = (index: number) => {
+  // Long enough to see what was typed, then the letters go back to the tray.
+  const handBack = (index: number, value: string) => {
+    window.setTimeout(() => {
+      const final = index === FINAL;
+      const current = final ? live.current.finalAnswer : live.current.words[index];
+      if (current !== value) return;
+      update((prev) =>
+        final
+          ? { ...prev, finalAnswer: "" }
+          : { ...prev, words: prev.words.map((w, i) => (i === index ? "" : w)) },
+      );
+      setMissed((row) => (row === index ? null : row));
+    }, 700);
+  };
+
+  const miss = (index: number, value: string) => {
     update((prev) => ({ ...prev, misses: prev.misses + 1 }));
     setMissed(index);
     playCue("miss");
+    handBack(index, value);
   };
 
   const setWord = async (index: number, next: string) => {
@@ -201,9 +157,10 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       const { correct } = await check({ dateKey, number, id, index, answer: value });
       if (live.current.words[index] !== value || live.current.correct[index]) return;
       if (correct) solveWord(index);
-      else miss(index);
+      else miss(index, value);
     } catch {
       setMessage(OFFLINE_MESSAGE);
+      handBack(index, value);
     }
   };
 
@@ -218,13 +175,12 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       });
       if (live.current.finalAnswer !== value || live.current.solved) return;
       if (!solved) {
-        miss(FINAL);
+        miss(FINAL, value);
         setMessage("Not quite. Try another arrangement.");
         return;
       }
       update((prev) => ({ ...prev, solved: true, ...(source ? { source } : {}) }));
       setFresh((prev) => [...prev, FINAL]);
-      finalInput.current?.blur();
       playCue("win");
       const theme = getComputedStyle(document.documentElement);
       burstConfetti(
@@ -237,6 +193,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       );
     } catch {
       setMessage(OFFLINE_MESSAGE);
+      handBack(FINAL, value);
     }
   };
 
@@ -255,33 +212,57 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
 
   const shuffle = (index: number) => {
     playCue("lift");
-    setOrders((prev) =>
-      prev.map((order, i) => {
-        if (i !== index) return order;
-        const next = [...order];
-        for (let j = next.length - 1; j > 0; j--) {
-          const k = Math.floor(Math.random() * (j + 1));
-          [next[j], next[k]] = [next[k], next[j]];
-        }
-        return next;
-      }),
+    slideFrom(tray.current?.querySelectorAll(`.${styles.tile}`) ?? [], () =>
+      setOrders((prev) =>
+        prev.map((order, i) => {
+          if (i !== index) return order;
+          const next = [...order];
+          for (let j = next.length - 1; j > 0; j--) {
+            const k = Math.floor(Math.random() * (j + 1));
+            [next[j], next[k]] = [next[k], next[j]];
+          }
+          return next;
+        }),
+      ),
     );
   };
 
-  // One clue on the page: up top to start, then down with the final answer,
-  // where it stays in sight above the keyboard.
-  const clipping = (
-    <p className={styles.clipping}>
-      <span className={styles.srOnly}>Final clue: </span>
-      {puzzle.clue}
-    </p>
-  );
+  const onFinal = active === FINAL;
+  const typed = onFinal ? state.finalAnswer : state.words[active];
+  const tiles = onFinal ? extractedLetters : words[active].scramble;
+  const slotRow = () => (onFinal ? finalRow.current : slotRows.current[active]);
+  const type = (next: string) => (onFinal ? setFinal(next) : void setWord(active, next));
+
+  const pick = (row: number) => {
+    setMessage(null);
+    setActive(row);
+  };
+
+  // A real keyboard types into the chosen row. Phones use the tray, so nothing
+  // here ever summons an on-screen one.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || !isLoaded || state.solved) return;
+      if (document.querySelector("dialog[open]")) return;
+      const value = onFinal ? live.current.finalAnswer : live.current.words[active];
+      if (/^[a-z]$/i.test(event.key)) type(value + event.key);
+      else if (event.key === "Backspace") type(value.slice(0, -1));
+      else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        const rows = words.map((_, i) => i).filter((i) => !live.current.correct[i]);
+        if (allCorrect) rows.push(FINAL);
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        pick(rows[(rows.indexOf(active) + step + rows.length) % rows.length]);
+      } else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const solvedCount = state.correct.filter(Boolean).length + (state.solved ? 1 : 0);
 
   return (
-    // Moving between fields with the keyboard already up doesn't resize anything.
-    <main className={styles.shell} onFocus={() => window.setTimeout(showAboveKeyboard, 350)}>
+    <main className={styles.shell}>
       {/* The navbar shows the name; this keeps the page's heading for screen readers. */}
       <h1 className={styles.srOnly}>{SCRAMBLE_NAME}</h1>
       <div className={styles.status}>
@@ -301,6 +282,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         {number < SCRAMBLES_PER_DAY ? (
           <Link
             to={`?n=${number + 1}`}
+            viewTransition
             className={styles.count}
             aria-label={`${number} of ${SCRAMBLES_PER_DAY}, skip to the next`}
           >
@@ -313,7 +295,10 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         )}
       </div>
 
-      {!allCorrect && clipping}
+      <p className={styles.clipping}>
+        <span className={styles.srOnly}>Final clue: </span>
+        <span className={styles.paper}>{puzzle.clue}</span>
+      </p>
 
       <ol className={styles.words}>
         {words.map((word, index) => {
@@ -328,83 +313,39 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
               data-fresh={fresh.includes(index)}
               data-active={active === index}
               data-missed={missed === index}
-              onClick={() => inputs.current[index]?.focus({ preventScroll: true })}
+              style={{ "--letters": word.scramble.length } as CSSProperties}
             >
               {isCorrect ? (
-                <div className={styles.solvedWord} role="status">
-                  <span className={styles.srOnly}>
-                    Correct: {value}. Marked letters:{" "}
-                    {extractLetters(value, word.positions).split("").join(" and ")}
-                  </span>
-                  {Array.from(value, (letter, i) => (
-                    <span
-                      aria-hidden="true"
-                      className={styles.solvedLetter}
-                      data-marked={word.positions.includes(i + 1)}
-                      style={{ animationDelay: `${i * 70}ms` }}
-                      key={i}
-                    >
-                      {letter}
-                    </span>
-                  ))}
-                </div>
+                <span className={styles.srOnly} role="status">
+                  Correct: {value}. Marked letters:{" "}
+                  {extractLetters(value, word.positions).split("").join(" and ")}
+                </span>
               ) : (
-                <>
-                  <input
-                    ref={(node) => {
-                      inputs.current[index] = node;
-                    }}
-                    id={`scramble-${index}`}
-                    className={styles.typing}
-                    value={value}
-                    onChange={(event) => void setWord(index, event.target.value)}
-                    onFocus={() => setActive(index)}
-                    disabled={!isLoaded}
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    aria-label={`Unscramble ${word.scramble.split("").join(" ")}. Marked letters: ${word.positions.join(" and ")}`}
-                    aria-invalid={missed === index}
-                  />
-                  <Slots
-                    ref={(node) => {
-                      slotRows.current[index] = node;
-                    }}
-                    value={value}
-                    length={word.scramble.length}
-                    marked={word.positions}
-                    onRemove={(at) => void setWord(index, value.slice(0, at) + value.slice(at + 1))}
-                  />
-                  <div className={styles.tray}>
-                    <Rack
-                      tiles={word.scramble}
-                      used={usedTiles(value, word.scramble)}
-                      order={orders[index]}
-                      onPick={(letter, from) => {
-                        const at = live.current.words[index].length;
-                        flyLetter(letter, from, slotRows.current[index]?.children[at]);
-                        void setWord(index, live.current.words[index] + letter);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className={styles.iconButton}
-                      aria-label={`Shuffle ${word.scramble}`}
-                      onPointerDown={(event) => event.preventDefault()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        shuffle(index);
-                      }}
-                    >
-                      <Shuffle aria-hidden="true" size={16} />
-                    </button>
-                  </div>
-                  <span className={styles.srOnly} role="status">
-                    {missed === index ? "Not yet" : ""}
-                  </span>
-                </>
+                <button
+                  type="button"
+                  className={styles.pick}
+                  aria-pressed={active === index}
+                  aria-label={`Unscramble ${word.scramble.split("").join(" ")}. Marked letters: ${word.positions.join(" and ")}`}
+                  onClick={() => pick(index)}
+                />
               )}
+              {/* The same row before and after: solving just inks it. */}
+              <Slots
+                ref={(node) => {
+                  slotRows.current[index] = node;
+                }}
+                value={value}
+                length={word.scramble.length}
+                marked={word.positions}
+                locked={isCorrect}
+                onRemove={(at) => void setWord(index, value.slice(0, at) + value.slice(at + 1))}
+              />
+              {isCorrect && (
+                <Check aria-hidden="true" className={styles.check} size={20} strokeWidth={3} />
+              )}
+              <span className={styles.srOnly} role="status">
+                {missed === index ? "Not yet" : ""}
+              </span>
             </li>
           );
         })}
@@ -412,74 +353,113 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
 
       <section
         className={styles.final}
-        data-active={active === FINAL && !state.solved}
+        data-active={onFinal && !state.solved}
         data-locked={!allCorrect}
         data-solved={state.solved}
         data-missed={missed === FINAL}
         data-fresh={fresh.includes(FINAL)}
-        onClick={() => finalInput.current?.focus({ preventScroll: true })}
       >
-        {allCorrect && clipping}
+        {!state.solved && (
+          <button
+            type="button"
+            className={styles.pick}
+            disabled={!allCorrect}
+            aria-pressed={onFinal}
+            aria-label={`Final answer, ${finalLength} letters${allCorrect ? "" : ", solve all four first"}`}
+            onClick={() => pick(FINAL)}
+          />
+        )}
         {/* The answer says it all once it's in. */}
         {!state.solved && (
-          <div className={styles.extracted} ref={extractRow} data-testid="scramble-extracted">
-            {[...extracted.join("")].map((letter, i) => (
-              <span data-filled={letter !== "·"} key={`${i}-${letter}`}>
-                {letter}
-              </span>
-            ))}
+          <div className={styles.extracted} ref={extractRow}>
+            {extracted
+              .flatMap((letters, word) =>
+                Array.from(letters, (letter) => ({ letter, isFresh: fresh.includes(word) })),
+              )
+              .map(({ letter, isFresh }, i) => (
+                <span data-filled={letter !== "·"} data-fresh={isFresh} key={`${i}-${letter}`}>
+                  {letter}
+                </span>
+              ))}
           </div>
         )}
-        <input
-          ref={finalInput}
-          id="scramble-final"
-          aria-label={`Final answer, ${finalLength} letters${allCorrect ? "" : ", solve all four first"}`}
-          className={styles.typing}
-          value={state.finalAnswer}
-          onChange={(event) => setFinal(event.target.value)}
-          onFocus={() => setActive(FINAL)}
-          disabled={!isLoaded || !allCorrect || state.solved}
-          autoCapitalize="characters"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          aria-invalid={missed === FINAL}
-        />
         <Slots
           ref={finalRow}
           value={state.finalAnswer}
           length={finalLength}
+          locked={state.solved}
           onRemove={(at) =>
             setFinal(state.finalAnswer.slice(0, at) + state.finalAnswer.slice(at + 1))
           }
         />
-        {allCorrect && !state.solved && (
-          <div className={styles.tray}>
-            <Rack
-              tiles={extractedLetters}
-              used={usedTiles(state.finalAnswer, extractedLetters)}
-              order={[...extractedLetters].map((_, i) => i)}
-              onPick={(letter, from) => {
-                const at = live.current.finalAnswer.length;
-                flyLetter(letter, from, finalRow.current?.children[at]);
-                setFinal(live.current.finalAnswer + letter);
-              }}
-            />
-          </div>
-        )}
+      </section>
+
+      {/* Only after the win: the headline would give the answer away. */}
+      {state.solved && state.source && (
+        <NewsCard
+          compact
+          eyebrow="From the news"
+          headline={state.source.title}
+          aside={
+            <a
+              aria-label="Read the source article"
+              className={resultStyles.resultAction}
+              href={state.source.url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <ExternalLink aria-hidden="true" size={18} strokeWidth={2.25} />
+            </a>
+          }
+        />
+      )}
+
+      {/* The keyboard: only the letters this row can use, under your thumb. */}
+      <div className={styles.dock}>
         <p className={styles.message} role="status">
           {message}
         </p>
-      </section>
-
-      {state.solved &&
-        (number < SCRAMBLES_PER_DAY ? (
-          <Link to={`?n=${number + 1}`} className={styles.next}>
+        {!state.solved ? (
+          <div className={styles.tray} ref={tray}>
+            <Rack
+              key={active}
+              tiles={tiles}
+              used={usedTiles(typed, tiles)}
+              order={onFinal ? [...tiles].map((_, i) => i) : orders[active]}
+              onPick={(letter, from) => {
+                const at = onFinal ? live.current.finalAnswer : live.current.words[active];
+                flyLetter(letter, from, slotRow()?.children[at.length]);
+                type(at + letter);
+              }}
+            />
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label="Delete last letter"
+              disabled={!typed}
+              onClick={() => type(typed.slice(0, -1))}
+            >
+              <Delete aria-hidden="true" size={20} />
+            </button>
+            {!onFinal && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={`Shuffle ${tiles}`}
+                onClick={() => shuffle(active)}
+              >
+                <Shuffle aria-hidden="true" size={18} />
+              </button>
+            )}
+          </div>
+        ) : number < SCRAMBLES_PER_DAY ? (
+          <Link to={`?n=${number + 1}`} viewTransition className={styles.next}>
             Next Hot Type
           </Link>
         ) : (
           <p className={styles.done}>That&apos;s all {SCRAMBLES_PER_DAY}. More tomorrow.</p>
-        ))}
+        )}
+      </div>
     </main>
   );
 }

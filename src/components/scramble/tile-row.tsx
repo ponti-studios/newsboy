@@ -1,31 +1,33 @@
-import { forwardRef, type PointerEvent } from "react";
+import { forwardRef, type CSSProperties, type PointerEvent } from "react";
 
 import styles from "./scramble-board.module.css";
 
-/** Keeps a tap on a tile from blurring the typing field or opening a keyboard. */
+/** Keeps a mouse click from moving focus off the row you picked. */
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
 interface SlotsProps {
   value: string;
   length: number;
   marked?: readonly number[];
+  /** Solved: the letters stay put. */
+  locked?: boolean;
   onRemove: (at: number) => void;
 }
 
 /** Answer slots; a filled one hands its letter back when tapped. */
 export const Slots = forwardRef<HTMLDivElement, SlotsProps>(function Slots(
-  { value, length, marked = [], onRemove },
+  { value, length, marked = [], locked = false, onRemove },
   ref,
 ) {
   return (
-    <div className={styles.slots} ref={ref}>
+    <div className={styles.slots} ref={ref} aria-hidden={locked || undefined}>
       {Array.from({ length }, (_, i) => (
         <button
           type="button"
           className={styles.slot}
           data-marked={marked.includes(i + 1)}
           data-filled={i < value.length}
-          disabled={i >= value.length}
+          disabled={locked || i >= value.length}
           tabIndex={-1}
           aria-label={value[i] ? `Remove ${value[i]}` : "Empty slot"}
           onPointerDown={keepFocus}
@@ -35,7 +37,11 @@ export const Slots = forwardRef<HTMLDivElement, SlotsProps>(function Slots(
           }}
           key={i}
         >
-          {value[i] && <span className={styles.letter}>{value[i]}</span>}
+          {value[i] && (
+            <span className={styles.letter} style={{ "--i": i } as CSSProperties}>
+              {value[i]}
+            </span>
+          )}
         </button>
       ))}
     </div>

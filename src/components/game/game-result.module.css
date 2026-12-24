@@ -56,6 +56,23 @@
   animation: game-result-card-in 420ms var(--game-ease-out) both;
 }
 
+.resultCard[data-compact="true"] {
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+}
+
+/* A full-size link without making the eyebrow row any taller. */
+.resultCard[data-compact="true"] .resultAction {
+  margin: calc(var(--spacing) * -1.5) calc(var(--spacing) * -2) calc(var(--spacing) * -3) 0;
+  border: 0;
+}
+
+.resultCard[data-compact="true"] .resultHeadline {
+  margin-top: var(--spacing);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
 .resultHeading {
   margin: 0;
   color: var(--text-secondary);
