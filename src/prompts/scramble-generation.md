@@ -10,13 +10,41 @@ The word:
 - is not in excludedAnswers;
 - can be worked out by someone who sees only the clue and the jumbled letters.
 
-The clue:
+The clue is the fun part. Write it like a good tabloid crossword setter:
 
-- is one witty sentence of at most 100 characters: a riddle with a twist or a
-  double meaning, never a summary of the headline;
-- leads a solver to the word itself, and nods to the story;
-- needs no knowledge of the story to solve;
+- one short line, ideally 3 to 9 words and never over 60 characters;
+- one clear image or one piece of wordplay, the kind that lands as "oh, nice";
+- it must point fairly at the word: a solver who reads the clue after seeing the
+  answer should agree at once that it fits;
+- everyday words, spoken plainly;
+- needs no knowledge of the story to solve, though a light nod to it is welcome;
 - never contains the word or any form of it.
+
+Good clues, showing the style (never reuse these or their answers):
+
+- LIBRARY: Where silence is on loan
+- ANTEATER: It goes out for lunch in a line
+- DEADLINE: The one appointment every reporter fears
+- ECHO: It has the last word
+- ICEBERG: Mostly keeps itself to itself, below the surface
+- UMBRELLA: Only opens up when things get dreary
+
+A plain description is a failed clue, even a short accurate one: "Too balmy for a
+white Christmas" (WARMER) and "What pays the bills" (INCOME) are both too flat.
+Every clue needs a twist.
+
+Do not write:
+
+- a dictionary definition ("The order things come in");
+- "The thing you...", "The ... that...", or "When you..." sentences that
+  explain the word;
+- two meanings stapled together ("literal or technological");
+- anything that mentions letters, word length, "the word" or "this puzzle";
+- a joke that only makes sense once it is explained;
+- a summary of the headline.
+
+For each candidate, pick the word first for how much fun its clue can be. A word
+with a second meaning, a picture or an idiom behind it beats an abstract one.
 
 Articles are listed most prominent first: prefer earlier ones. Never pick a
 story already covered in usedHeadlines.

@@ -36,7 +36,8 @@ const answer = (content: object) => ({
   usage: { cost: 0.01 },
 });
 const reply = (...candidates: object[]) => answer({ candidates });
-const solved = (guess: string) => answer({ guess, ordinaryWord: true, familyFriendly: true });
+const solved = (guess: string) =>
+  answer({ guess, ordinaryWord: true, familyFriendly: true, playful: true });
 
 describe("composing words for a news answer", () => {
   it.each(["BUDGET", "VERDICT", "ELECTION"])("builds four words for %s", (answer) => {
