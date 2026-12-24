@@ -1,13 +1,5 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@ponti-studios/ui/overlays";
-import { History as HistoryIcon, LogIn, LucideChevronDown, Menu as MenuIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@ponti-studios/ui/overlays";
+import { History as HistoryIcon, LogIn, LucideChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useMatches, useNavigate } from "react-router";
 
@@ -15,6 +7,7 @@ import { BRAND_NAME } from "~/config/brand";
 import { HowToPlaySheet } from "~/components/game/how-to-play-sheet";
 import { Button } from "~/components/primitives";
 import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "~/lib/scramble/rules";
+import { MobileMenu } from "./mobile-menu";
 import { TopicIcon } from "./topic-icon";
 
 const navActionClass =
@@ -59,9 +52,17 @@ export function NewsboyNavigation({
       className="sticky top-0 z-50 bg-transparent px-4 pb-3"
       style={{ paddingTop: "var(--game-gutter-top)" }}
     >
+      <MobileMenu
+        games={games}
+        currentSlug={currentGame?.slug}
+        dateKey={dateKey}
+        signedIn={signedIn}
+        canAccessAdmin={canAccessAdmin}
+        loginUrl={loginUrl}
+      />
       <nav
         aria-label={`${BRAND_NAME} navigation`}
-        className="bg-surface-navigation text-navigation mx-auto flex min-h-14 w-full max-w-5xl items-center gap-1 rounded-full border border-navigation/10 px-2 py-2 shadow-lg sm:w-fit sm:gap-2 sm:px-3 sm:py-2.5"
+        className="bg-surface-navigation text-navigation mx-auto hidden sm:flex min-h-14 w-full max-w-5xl items-center gap-1 rounded-full border border-navigation/10 px-2 py-2 shadow-lg sm:w-fit sm:gap-2 sm:px-3 sm:py-2.5"
       >
         <Link to="/" aria-label={`${BRAND_NAME} home`}>
           <img className="h-6 w-auto sm:h-8" src="/newsboy-logo.png" alt="" />
@@ -166,26 +167,6 @@ export function NewsboyNavigation({
             </PopoverContent>
           </Popover>
         ) : null}
-
-        <div className="ml-1 sm:hidden">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className="border-navigation/18 bg-navigation/10 text-navigation hover:bg-navigation/18 inline-flex size-11 items-center justify-center rounded-xl border"
-              aria-label="Open navigation menu"
-            >
-              <MenuIcon aria-hidden="true" className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="p-2">
-              <DropdownMenuItem render={<Link to="/history" />}>History</DropdownMenuItem>
-              {canAccessAdmin && (
-                <DropdownMenuItem render={<Link to="/admin" />}>Admin</DropdownMenuItem>
-              )}
-              {!signedIn && (
-                <DropdownMenuItem render={<a href={loginUrl} />}>Sign in</DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
       </nav>
     </header>
   );

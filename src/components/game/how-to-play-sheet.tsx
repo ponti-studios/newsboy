@@ -3,20 +3,33 @@ import { CircleHelp } from "lucide-react";
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../primitives";
 import styles from "./how-to-play-sheet.module.css";
 
-export function HowToPlaySheet({ isScramble = false }: { isScramble?: boolean }) {
+interface HowToPlaySheetProps {
+  isScramble?: boolean;
+  /** Renders a labelled row for a menu instead of the icon button. */
+  rowClassName?: string;
+}
+
+export function HowToPlaySheet({ isScramble = false, rowClassName }: HowToPlaySheetProps) {
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="How to play"
-          data-testid="how-to-play-trigger"
-          title="How to play"
-        >
-          <CircleHelp aria-hidden="true" size={18} strokeWidth={2.25} />
-        </Button>
-      </SheetTrigger>
+      {rowClassName ? (
+        <SheetTrigger className={rowClassName} data-testid="how-to-play-row">
+          <CircleHelp aria-hidden="true" size={20} />
+          How to play
+        </SheetTrigger>
+      ) : (
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="How to play"
+            data-testid="how-to-play-trigger"
+            title="How to play"
+          >
+            <CircleHelp aria-hidden="true" size={18} strokeWidth={2.25} />
+          </Button>
+        </SheetTrigger>
+      )}
       <SheetContent data-testid="how-to-play-sheet">
         <SheetHeader>
           <SheetTitle>How to play</SheetTitle>

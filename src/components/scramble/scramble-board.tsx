@@ -53,6 +53,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const finalInput = useRef<HTMLInputElement>(null);
   const finalRow = useRef<HTMLDivElement>(null);
   const extractRow = useRef<HTMLDivElement>(null);
+  const resultRow = useRef<HTMLDivElement>(null);
 
   const update = (change: (prev: LocalScrambleState) => LocalScrambleState) => {
     live.current = change(live.current);
@@ -89,6 +90,17 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [started, state.solved]);
+
+  // A win during this visit brings the result into view, once the letters have landed.
+  const justWon = state.solved && fresh.includes(FINAL);
+  useEffect(() => {
+    if (!justWon) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => {
+      resultRow.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [justWon]);
 
   const allCorrect = state.correct.every(Boolean);
   const extracted = words.map((word, i) =>
@@ -266,6 +278,8 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         Tap or type to unscramble each word. The circled letters drop into the final answer.
       </p>
 
+      <p className={styles.clue}>Final clue: {puzzle.clue}</p>
+
       <ol className={styles.words}>
         {words.map((word, index) => {
           const value = state.words[index];
@@ -422,14 +436,16 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       </section>
 
       {state.solved && (
-        <ResultCard
-          dateKey={dateKey}
-          answer={state.finalAnswer}
-          source={state.source}
-          elapsedMs={state.elapsedMs}
-          misses={state.misses}
-          onMessage={setMessage}
-        />
+        <div className={styles.result} ref={resultRow}>
+          <ResultCard
+            dateKey={dateKey}
+            answer={state.finalAnswer}
+            source={state.source}
+            elapsedMs={state.elapsedMs}
+            misses={state.misses}
+            onMessage={setMessage}
+          />
+        </div>
       )}
     </main>
   );

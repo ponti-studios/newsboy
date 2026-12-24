@@ -39,8 +39,8 @@
 
 .iconButton {
   display: inline-flex;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
   align-items: center;
   justify-content: center;
@@ -95,8 +95,12 @@
 }
 
 .word {
-  /* The unsolved height, so solving a word does not shift the cards below. */
   min-height: 8.25rem;
+}
+
+/* Solved words step back to make room for the ones still in play. */
+.word[data-correct="true"] {
+  min-height: 0;
 }
 
 .word[data-active="true"]:not([data-correct="true"]),
@@ -104,12 +108,6 @@
   border-color: var(--text-primary);
   box-shadow: 0 10px 24px rgb(23 19 13 / 0.14);
   transform: translateY(-2px);
-}
-
-.word:focus-within,
-.final:focus-within {
-  outline: 2px solid var(--text-link);
-  outline-offset: 2px;
 }
 
 .word[data-correct="true"] {
@@ -200,6 +198,11 @@
   border-radius: 50%;
 }
 
+/* A disabled button swallows taps; let them reach the card, which opens the keyboard. */
+.slot:disabled {
+  pointer-events: none;
+}
+
 .slot[data-filled="true"] {
   border-style: solid;
   cursor: pointer;
@@ -247,15 +250,15 @@
 .solvedWord {
   display: flex;
   justify-content: space-between;
-  font-size: clamp(2rem, 11vw, 2.75rem);
+  font-size: clamp(1.5rem, 7vw, 2rem);
   font-weight: 900;
   line-height: 1;
 }
 
 .solvedLetter {
   display: inline-flex;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   align-items: center;
   justify-content: center;
   border: 3px solid transparent;
@@ -323,6 +326,11 @@
   min-height: 1.25rem;
   text-align: center;
   color: var(--color-feedback-error-text);
+}
+
+/* Clears the sticky header when the result scrolls into view. */
+.result {
+  scroll-margin-top: 6rem;
 }
 
 .stats {
