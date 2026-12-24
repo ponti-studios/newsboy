@@ -246,19 +246,6 @@
   opacity: 0.45;
 }
 
-/* The clipping up top has it; repeat it only while you're working down here. */
-.final:not([data-active="true"]) .clue,
-.final[data-locked="true"] .clue,
-.final[data-solved="true"] .clue {
-  display: none;
-}
-
-.clue {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.125rem;
-}
-
 /* The final clue, cut from the paper and taped up. */
 .clipping {
   position: relative;

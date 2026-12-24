@@ -261,6 +261,15 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     );
   };
 
+  // One clue on the page: up top to start, then down with the final answer,
+  // where it stays in sight above the keyboard.
+  const clipping = (
+    <p className={styles.clipping}>
+      <span className={styles.srOnly}>Final clue: </span>
+      {puzzle.clue}
+    </p>
+  );
+
   const solvedCount = state.correct.filter(Boolean).length + (state.solved ? 1 : 0);
 
   return (
@@ -280,10 +289,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
           <span data-done={i < solvedCount} key={i} />
         ))}
       </div>
-      <p className={styles.clipping}>
-        <span className={styles.srOnly}>Final clue: </span>
-        {puzzle.clue}
-      </p>
+      {!allCorrect && clipping}
 
       <ol className={styles.words}>
         {words.map((word, index) => {
@@ -389,7 +395,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         data-fresh={fresh.includes(FINAL)}
         onClick={() => finalInput.current?.focus({ preventScroll: true })}
       >
-        <p className={styles.clue}>{puzzle.clue}</p>
+        {allCorrect && clipping}
         {/* The answer says it all once it's in. */}
         {!state.solved && (
           <div className={styles.extracted} ref={extractRow} data-testid="scramble-extracted">
