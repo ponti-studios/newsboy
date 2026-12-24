@@ -4,31 +4,8 @@
   width: 100%;
   max-width: 32rem;
   flex-direction: column;
-  gap: calc(var(--spacing) * 4);
-  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4)
-    calc(var(--game-safe-bottom) + calc(var(--spacing) * 10));
-}
-
-.title {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.4rem, 5vw, 1.85rem);
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 3);
-}
-
-.header .title {
-  flex: 1;
-}
-
-.timer {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--text-secondary);
+  gap: calc(var(--spacing) * 2.5);
+  padding: 0 calc(var(--spacing) * 4) calc(var(--game-safe-bottom) + calc(var(--spacing) * 4));
 }
 
 .iconButton {
@@ -65,7 +42,7 @@
 .words {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--spacing) * 3);
+  gap: calc(var(--spacing) * 2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -77,24 +54,15 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: calc(var(--spacing) * 3);
+  gap: calc(var(--spacing) * 2);
   border: 2px solid var(--color-border-subtle);
   border-radius: var(--game-radius);
   background: var(--color-surface-card);
-  padding: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 2);
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease,
     transform 200ms var(--game-ease-out);
-}
-
-.word {
-  min-height: 8.25rem;
-}
-
-/* Solved words step back to make room for the ones still in play. */
-.word[data-correct="true"] {
-  min-height: 0;
 }
 
 .word[data-active="true"]:not([data-correct="true"]),
@@ -170,7 +138,6 @@
   min-width: 0;
   flex: 1;
   max-width: 3rem;
-  aspect-ratio: 1;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -182,12 +149,15 @@
 }
 
 .slot {
+  height: 2.25rem;
   border: 2px dashed var(--color-border-subtle);
   border-radius: var(--radius-md);
   background: transparent;
 }
 
 .slot[data-marked="true"] {
+  /* Stays a circle where the row has room to stretch it. */
+  max-width: 2.25rem;
   border-color: var(--color-feedback-present-accent);
   border-radius: 50%;
 }
@@ -213,6 +183,7 @@
 }
 
 .tile {
+  height: 2.75rem;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface-navigation);
@@ -244,18 +215,18 @@
 .solvedWord {
   display: flex;
   justify-content: space-between;
-  font-size: clamp(1.5rem, 7vw, 2rem);
+  font-size: 1.25rem;
   font-weight: 900;
   line-height: 1;
 }
 
 .solvedLetter {
   display: inline-flex;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   align-items: center;
   justify-content: center;
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: 50%;
 }
 
@@ -275,6 +246,13 @@
   opacity: 0.45;
 }
 
+/* The clipping up top has it; repeat it only while you're working down here. */
+.final:not([data-active="true"]) .clue,
+.final[data-locked="true"] .clue,
+.final[data-solved="true"] .clue {
+  display: none;
+}
+
 .clue {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
@@ -284,13 +262,13 @@
 /* The final clue, cut from the paper and taped up. */
 .clipping {
   position: relative;
-  margin: calc(var(--spacing) * 2) calc(var(--spacing) * 1) var(--spacing);
+  margin: calc(var(--spacing) * 1.5) calc(var(--spacing) * 1) 0;
   border-block: 4px double var(--text-primary);
   background: var(--color-surface-card);
-  padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 3);
   box-shadow: 0 8px 20px rgb(23 19 13 / 0.12);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.2rem, 5.6vw, 1.5rem);
+  font-size: clamp(1rem, 4.6vw, 1.2rem);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -358,9 +336,13 @@
   }
 }
 
+/* Stays in the page for screen readers, but takes no room until it has words. */
+.message:empty {
+  position: absolute;
+}
+
 .message {
   margin: 0;
-  min-height: 1.25rem;
   text-align: center;
   color: var(--color-feedback-error-text);
 }

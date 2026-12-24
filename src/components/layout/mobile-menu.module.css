@@ -10,12 +10,23 @@
   cursor: pointer;
 }
 
+.gameName {
+  margin-left: calc(var(--spacing) * 3);
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+  padding-left: calc(var(--spacing) * 3);
+  color: var(--color-navigation);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Doubled so it beats the shared bottom-sheet rules whichever stylesheet loads last. */
 .drawer.drawer {
   top: 0;
   bottom: 0;
   left: 0;
-  width: min(80vw, 20rem);
+  width: min(85vw, 20rem);
   height: 100dvh;
   max-height: 100dvh;
   overflow-y: auto;
@@ -26,15 +37,13 @@
   animation: drawer-in 220ms var(--game-ease-out, ease);
 }
 
-.date,
-.heading {
+.date {
   color: var(--text-secondary);
   font-size: var(--text-sm);
 }
 
-.heading {
-  margin: 0 0 var(--spacing);
-  font-weight: 700;
+.menu:focus {
+  outline: none;
 }
 
 .row {

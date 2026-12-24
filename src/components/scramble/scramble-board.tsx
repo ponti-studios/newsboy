@@ -9,8 +9,8 @@ import {
   type LocalScrambleState,
 } from "../../lib/scramble/local-scramble";
 import { burstConfetti, flyLetter } from "../../lib/scramble/motion";
-import { formatDuration, takeAvailable, usedTiles } from "../../lib/scramble/play";
-import { extractLetters, normalizeLetters } from "../../lib/scramble/rules";
+import { takeAvailable, usedTiles } from "../../lib/scramble/play";
+import { extractLetters, normalizeLetters, SCRAMBLE_NAME } from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
@@ -31,14 +31,18 @@ async function check(body: object): Promise<{ correct: boolean; source?: Scrambl
   return (await response.json()) as { correct: boolean; source?: ScrambleSource };
 }
 
+/** Only a keyboard takes this much; a browser toolbar collapsing doesn't. */
+function isKeyboardUp(view: VisualViewport) {
+  return document.documentElement.clientHeight - view.height >= 150;
+}
+
 /**
  * With a touch keyboard up, bring the card being typed in to the top of what's
  * still visible. Returns false when there's no keyboard to dodge.
  */
 function showAboveKeyboard() {
   const view = window.visualViewport;
-  // A browser toolbar collapsing is smaller than this; only a keyboard isn't.
-  if (!view || document.documentElement.clientHeight - view.height < 150) return false;
+  if (!view || !isKeyboardUp(view)) return false;
   const card = document.activeElement?.closest("li, section");
   if (!card) return false;
   const header = document.querySelector("header")?.offsetHeight ?? 0;
@@ -104,20 +108,20 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   }, [isLoaded]);
 
   // The keyboard slides in after focus lands, so line the card up once it has.
+  // Only as it opens: Safari keeps resizing the view while you swipe, and
+  // lining up again each time would drag the page back.
   useEffect(() => {
     const view = window.visualViewport;
-    view?.addEventListener("resize", showAboveKeyboard);
-    return () => view?.removeEventListener("resize", showAboveKeyboard);
+    if (!view) return;
+    let wasUp = isKeyboardUp(view);
+    const onResize = () => {
+      const up = isKeyboardUp(view);
+      if (up && !wasUp) showAboveKeyboard();
+      wasUp = up;
+    };
+    view.addEventListener("resize", onResize);
+    return () => view.removeEventListener("resize", onResize);
   }, []);
-
-  const started = state.words.some(Boolean) || state.correct.some(Boolean);
-  useEffect(() => {
-    if (!started || state.solved) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) update((prev) => ({ ...prev, elapsedMs: prev.elapsedMs + 1000 }));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [started, state.solved]);
 
   const allCorrect = state.correct.every(Boolean);
   const extracted = words.map((word, i) =>
@@ -262,12 +266,8 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   return (
     // Moving between fields with the keyboard already up doesn't resize anything.
     <main className={styles.shell} onFocus={() => window.setTimeout(showAboveKeyboard, 350)}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Word Scramble</h1>
-        <span className={styles.timer} data-testid="scramble-timer">
-          {formatDuration(state.elapsedMs)}
-        </span>
-      </div>
+      {/* The navbar shows the name; this keeps the page's heading for screen readers. */}
+      <h1 className={styles.srOnly}>{SCRAMBLE_NAME}</h1>
       <div
         className={styles.progress}
         role="progressbar"

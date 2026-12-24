@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import { BRAND_NAME } from "~/config/brand";
 import { HowToPlaySheet } from "~/components/game/how-to-play-sheet";
+import { GameList } from "~/components/layout/game-list";
 import {
   Sheet,
   SheetContent,
@@ -14,7 +15,6 @@ import {
 import { SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import styles from "./mobile-menu.module.css";
 import type { NavigationGame } from "./newsboy-navigation";
-import { TopicIcon } from "./topic-icon";
 
 interface MobileMenuProps {
   games: NavigationGame[];
@@ -30,7 +30,7 @@ function closeOnNavigate(event: MouseEvent<HTMLElement>) {
   if ((event.target as Element).closest("a")) event.currentTarget.closest("dialog")?.close();
 }
 
-/** The phone header: the logo alone, with everything else in a drawer behind it. */
+/** The phone header: logo and game name, with everything else in a drawer behind them. */
 export function MobileMenu({
   games,
   currentSlug,
@@ -39,11 +39,17 @@ export function MobileMenu({
   canAccessAdmin,
   loginUrl,
 }: MobileMenuProps) {
+  const currentName = games.find((game) => game.slug === currentSlug)?.name;
+
   return (
     <div className="sm:hidden">
       <Sheet>
-        <SheetTrigger className={styles.trigger} aria-label={`Open ${BRAND_NAME} menu`}>
+        <SheetTrigger
+          className={styles.trigger}
+          aria-label={`Open ${BRAND_NAME} menu${currentName ? `, playing ${currentName}` : ""}`}
+        >
           <img className="h-6 w-auto" src="/newsboy-logo.png" alt="" />
+          {currentName && <span className={styles.gameName}>{currentName}</span>}
         </SheetTrigger>
         <SheetContent className={styles.drawer}>
           <SheetHeader>
@@ -58,19 +64,15 @@ export function MobileMenu({
               </time>
             )}
           </SheetHeader>
-          <nav aria-label={`${BRAND_NAME} menu`} onClick={closeOnNavigate}>
-            <p className={styles.heading}>Games</p>
-            {games.map((game) => (
-              <Link
-                key={game.slug}
-                to={`/${game.slug}`}
-                className={styles.row}
-                aria-current={currentSlug === game.slug ? "page" : undefined}
-              >
-                <TopicIcon slug={game.slug} className="size-6 shrink-0" />
-                {game.name}
-              </Link>
-            ))}
+          <nav
+            aria-label={`${BRAND_NAME} menu`}
+            onClick={closeOnNavigate}
+            className={styles.menu}
+            tabIndex={-1}
+            // Opening the drawer would otherwise ring the first game, as if it were picked.
+            ref={(node) => node?.setAttribute("autofocus", "")}
+          >
+            <GameList games={games} currentSlug={currentSlug} />
             <hr className={styles.rule} />
             <HowToPlaySheet isScramble={currentSlug === SCRAMBLE_SLUG} rowClassName={styles.row} />
             <Link to="/history" className={styles.row}>

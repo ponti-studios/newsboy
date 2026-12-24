@@ -9,7 +9,7 @@ import {
   toPublicScramble,
 } from "../scramble/game.server";
 import { SCRAMBLE_PUZZLES } from "../scramble/puzzles.server";
-import { formatDuration, takeAvailable, usedTiles } from "../scramble/play";
+import { takeAvailable, usedTiles } from "../scramble/play";
 import { extractLetters } from "../scramble/rules";
 
 const letters = (word: string) => [...word].sort().join("");
@@ -92,9 +92,5 @@ describe("tile play", () => {
   it("accepts only letters the tiles can supply", () => {
     expect(takeAvailable("LLAZL", "ALL")).toBe("LLA");
     expect(usedTiles("LA", "ALL")).toEqual([true, true, false]);
-  });
-
-  it("formats time", () => {
-    expect(formatDuration(65_900)).toBe("1:05");
   });
 });

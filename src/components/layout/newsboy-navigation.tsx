@@ -1,12 +1,13 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@ponti-studios/ui/overlays";
 import { History as HistoryIcon, LogIn, LucideChevronDown } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation, useMatches, useNavigate } from "react-router";
+import { Link, useLocation, useMatches } from "react-router";
 
 import { BRAND_NAME } from "~/config/brand";
 import { HowToPlaySheet } from "~/components/game/how-to-play-sheet";
 import { Button } from "~/components/primitives";
 import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "~/lib/scramble/rules";
+import { GameList } from "./game-list";
 import { MobileMenu } from "./mobile-menu";
 import { TopicIcon } from "./topic-icon";
 
@@ -37,10 +38,9 @@ export function NewsboyNavigation({
   loginUrl,
 }: NewsboyNavigationProps) {
   const location = useLocation();
-  const navigate = useNavigate();
   const matches = useMatches();
   const [isGameMenuOpen, setIsGameMenuOpen] = useState(false);
-  const games = [...topicGames, { slug: SCRAMBLE_SLUG, name: SCRAMBLE_NAME }];
+  const games = [{ slug: SCRAMBLE_SLUG, name: SCRAMBLE_NAME }, ...topicGames];
   const currentGame = getCurrentGame(location.pathname, games);
   const dateKey = matches.map(({ loaderData }) => puzzleDateKey(loaderData)).find(Boolean);
   const isHistory = location.pathname === "/history";
@@ -144,25 +144,8 @@ export function NewsboyNavigation({
               </span>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-2xs rounded-xl p-2" sideOffset={20}>
-              <p className="text-muted-foreground m-0 px-2.5 pt-1.5 pb-1 text-[0.6875rem] font-extrabold tracking-[0.14em] uppercase">
-                Games
-              </p>
-              <div className="grid gap-0.5">
-                {games.map((game) => (
-                  <button
-                    key={game.slug}
-                    type="button"
-                    aria-current={currentGame?.slug === game.slug ? "page" : undefined}
-                    onClick={() => {
-                      setIsGameMenuOpen(false);
-                      void navigate(`/${game.slug}`);
-                    }}
-                    className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex w-full items-center gap-2.5 rounded-lg bg-transparent p-2.5 text-left"
-                  >
-                    <TopicIcon slug={game.slug} className="size-6 shrink-0" />
-                    <span>{game.name}</span>
-                  </button>
-                ))}
+              <div onClick={() => setIsGameMenuOpen(false)}>
+                <GameList games={games} currentSlug={currentGame?.slug} />
               </div>
             </PopoverContent>
           </Popover>

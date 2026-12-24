@@ -1,5 +1,5 @@
 export const SCRAMBLE_SLUG = "scramble";
-export const SCRAMBLE_NAME = "Word Scramble";
+export const SCRAMBLE_NAME = "Hot Type";
 
 export function normalizeLetters(value: string): string {
   return value.replaceAll(/[^a-z]/gi, "").toUpperCase();

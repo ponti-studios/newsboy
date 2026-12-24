@@ -9,8 +9,7 @@ export interface LocalScrambleState {
   correct: boolean[];
   finalAnswer: string;
   solved: boolean;
-  /** Time spent with the puzzle on screen, and wrong full guesses. */
-  elapsedMs: number;
+  /** Wrong full guesses. */
   misses: number;
 }
 
@@ -21,7 +20,6 @@ export function emptyScramble(id: string, wordCount: number): LocalScrambleState
     correct: Array.from({ length: wordCount }, () => false),
     finalAnswer: "",
     solved: false,
-    elapsedMs: 0,
     misses: 0,
   };
 }
@@ -53,7 +51,6 @@ export function loadLocalScramble(
     correct: empty.correct.map((_, i) => value.correct?.[i] === true),
     finalAnswer: typeof value.finalAnswer === "string" ? value.finalAnswer : "",
     solved: value.solved === true,
-    elapsedMs: Number(value.elapsedMs) || 0,
     misses: Number(value.misses) || 0,
   };
 }
