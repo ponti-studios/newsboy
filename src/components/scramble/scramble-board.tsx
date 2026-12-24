@@ -1,7 +1,7 @@
-import { Shuffle, Volume2, VolumeX } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { playCue, loadMuted, saveMuted, type Cue } from "../../lib/scramble/feel";
+import { playCue } from "../../lib/scramble/feel";
 import {
   emptyScramble,
   loadLocalScramble,
@@ -12,7 +12,6 @@ import { burstConfetti, flyLetter } from "../../lib/scramble/motion";
 import { formatDuration, takeAvailable, usedTiles } from "../../lib/scramble/play";
 import { extractLetters, normalizeLetters } from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
-import { ResultCard } from "./result-card";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
 
@@ -32,12 +31,37 @@ async function check(body: object): Promise<{ correct: boolean; source?: Scrambl
   return (await response.json()) as { correct: boolean; source?: ScrambleSource };
 }
 
+/**
+ * With a touch keyboard up, bring the card being typed in to the top of what's
+ * still visible. Returns false when there's no keyboard to dodge.
+ */
+function showAboveKeyboard() {
+  const view = window.visualViewport;
+  // A browser toolbar collapsing is smaller than this; only a keyboard isn't.
+  if (!view || document.documentElement.clientHeight - view.height < 150) return false;
+  const card = document.activeElement?.closest("li, section");
+  if (!card) return false;
+  const header = document.querySelector("header")?.offsetHeight ?? 0;
+  // Too short for the whole final card: start at its letters, not its clue.
+  const target =
+    card.getBoundingClientRect().height > view.height - header
+      ? (card.querySelector("[data-testid='scramble-extracted']") ?? card)
+      : card;
+  // How far the keyboard has panned the view past what rects are measured from.
+  // Safari's rects already include it; `view.offsetTop` would count it twice there.
+  const pan = view.pageTop - window.scrollY;
+  window.scrollBy({
+    top: target.getBoundingClientRect().top - pan - header,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+  return true;
+}
+
 export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const { dateKey, id, words, finalLength } = puzzle;
   const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(id, words.length));
   const [isLoaded, setIsLoaded] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [muted, setMuted] = useState(false);
   const [active, setActive] = useState(0);
   const [orders, setOrders] = useState(() =>
     words.map((word) => Array.from(word.scramble, (_, i) => i)),
@@ -53,19 +77,16 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const finalInput = useRef<HTMLInputElement>(null);
   const finalRow = useRef<HTMLDivElement>(null);
   const extractRow = useRef<HTMLDivElement>(null);
-  const resultRow = useRef<HTMLDivElement>(null);
 
   const update = (change: (prev: LocalScrambleState) => LocalScrambleState) => {
     live.current = change(live.current);
     setState(live.current);
   };
-  const cue = (name: Cue) => playCue(name, muted);
 
   useEffect(() => {
     const saved = loadLocalScramble(dateKey, id, words.length);
     live.current = saved;
     setState(saved);
-    setMuted(loadMuted());
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
@@ -82,6 +103,13 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     }
   }, [isLoaded]);
 
+  // The keyboard slides in after focus lands, so line the card up once it has.
+  useEffect(() => {
+    const view = window.visualViewport;
+    view?.addEventListener("resize", showAboveKeyboard);
+    return () => view?.removeEventListener("resize", showAboveKeyboard);
+  }, []);
+
   const started = state.words.some(Boolean) || state.correct.some(Boolean);
   useEffect(() => {
     if (!started || state.solved) return;
@@ -90,17 +118,6 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [started, state.solved]);
-
-  // A win during this visit brings the result into view, once the letters have landed.
-  const justWon = state.solved && fresh.includes(FINAL);
-  useEffect(() => {
-    if (!justWon) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => {
-      resultRow.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [justWon]);
 
   const allCorrect = state.correct.every(Boolean);
   const extracted = words.map((word, i) =>
@@ -114,13 +131,18 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     const next = words
       .map((_, offset) => (from + offset + 1) % words.length)
       .find((i) => !correct[i]);
-    const target = next === undefined ? finalInput.current : inputs.current[next];
+    const input = next === undefined ? finalInput.current : inputs.current[next];
     const typing = document.activeElement === inputs.current[from];
     setActive(next ?? FINAL);
-    // The final field enables only once this solve renders.
+    // Hand over focus now: once the solved card's input unmounts, the touch
+    // keyboard closes and code can't reopen it.
+    if (typing && input) {
+      // The final field's own enable only arrives with the next render.
+      input.disabled = false;
+      input.focus({ preventScroll: true });
+    }
     window.setTimeout(() => {
-      const element = next === undefined ? finalInput.current : target;
-      if (typing) element?.focus({ preventScroll: true });
+      if (showAboveKeyboard()) return;
       (next === undefined ? finalRow.current : slotRows.current[next])?.scrollIntoView({
         behavior: "smooth",
         block: "nearest",
@@ -143,14 +165,14 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     });
     update((prev) => ({ ...prev, correct: prev.correct.map((c, i) => i === index || c) }));
     setFresh((prev) => [...prev, index]);
-    cue("solve");
+    playCue("solve");
     if (active === index) moveOn(index, live.current.correct);
   };
 
   const miss = (index: number) => {
     update((prev) => ({ ...prev, misses: prev.misses + 1 }));
     setMissed(index);
-    cue("miss");
+    playCue("miss");
   };
 
   const setWord = async (index: number, next: string) => {
@@ -162,7 +184,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     setMissed(null);
     setActive(index);
     update((prev) => ({ ...prev, words: prev.words.map((w, i) => (i === index ? value : w)) }));
-    cue(value.length > before.length ? "tap" : "lift");
+    playCue(value.length > before.length ? "tap" : "lift");
     if (value.length !== words[index].scramble.length) return;
 
     try {
@@ -192,7 +214,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       update((prev) => ({ ...prev, solved: true, ...(source ? { source } : {}) }));
       setFresh((prev) => [...prev, FINAL]);
       finalInput.current?.blur();
-      cue("win");
+      playCue("win");
       const theme = getComputedStyle(document.documentElement);
       burstConfetti(
         [
@@ -216,12 +238,12 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     setMissed(null);
     setActive(FINAL);
     update((prev) => ({ ...prev, finalAnswer: value }));
-    cue(value.length > before.length ? "tap" : "lift");
+    playCue(value.length > before.length ? "tap" : "lift");
     if (value.length === finalLength) void submitFinal(value);
   };
 
   const shuffle = (index: number) => {
-    cue("lift");
+    playCue("lift");
     setOrders((prev) =>
       prev.map((order, i) => {
         if (i !== index) return order;
@@ -238,28 +260,13 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   const solvedCount = state.correct.filter(Boolean).length + (state.solved ? 1 : 0);
 
   return (
-    <main className={styles.shell}>
+    // Moving between fields with the keyboard already up doesn't resize anything.
+    <main className={styles.shell} onFocus={() => window.setTimeout(showAboveKeyboard, 350)}>
       <div className={styles.header}>
         <h1 className={styles.title}>Word Scramble</h1>
         <span className={styles.timer} data-testid="scramble-timer">
           {formatDuration(state.elapsedMs)}
         </span>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={muted ? "Turn sound on" : "Turn sound off"}
-          aria-pressed={muted}
-          onClick={() => {
-            saveMuted(!muted);
-            setMuted(!muted);
-          }}
-        >
-          {muted ? (
-            <VolumeX aria-hidden="true" size={18} />
-          ) : (
-            <Volume2 aria-hidden="true" size={18} />
-          )}
-        </button>
       </div>
       <div
         className={styles.progress}
@@ -273,12 +280,10 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
           <span data-done={i < solvedCount} key={i} />
         ))}
       </div>
-      <p className={styles.intro}>
-        {puzzle.fromNews && <strong>From today&apos;s headlines. </strong>}
-        Tap or type to unscramble each word. The circled letters drop into the final answer.
+      <p className={styles.clipping}>
+        <span className={styles.srOnly}>Final clue: </span>
+        {puzzle.clue}
       </p>
-
-      <p className={styles.clue}>Final clue: {puzzle.clue}</p>
 
       <ol className={styles.words}>
         {words.map((word, index) => {
@@ -379,24 +384,26 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         className={styles.final}
         data-active={active === FINAL && !state.solved}
         data-locked={!allCorrect}
+        data-solved={state.solved}
         data-missed={missed === FINAL}
         data-fresh={fresh.includes(FINAL)}
         onClick={() => finalInput.current?.focus({ preventScroll: true })}
       >
         <p className={styles.clue}>{puzzle.clue}</p>
-        <div className={styles.extracted} ref={extractRow} data-testid="scramble-extracted">
-          {[...extracted.join("")].map((letter, i) => (
-            <span data-filled={letter !== "·"} key={`${i}-${letter}`}>
-              {letter}
-            </span>
-          ))}
-        </div>
-        <label className={styles.finalLabel} htmlFor="scramble-final">
-          Final answer ({finalLength} letters){allCorrect ? "" : " · solve all four first"}
-        </label>
+        {/* The answer says it all once it's in. */}
+        {!state.solved && (
+          <div className={styles.extracted} ref={extractRow} data-testid="scramble-extracted">
+            {[...extracted.join("")].map((letter, i) => (
+              <span data-filled={letter !== "·"} key={`${i}-${letter}`}>
+                {letter}
+              </span>
+            ))}
+          </div>
+        )}
         <input
           ref={finalInput}
           id="scramble-final"
+          aria-label={`Final answer, ${finalLength} letters${allCorrect ? "" : ", solve all four first"}`}
           className={styles.typing}
           value={state.finalAnswer}
           onChange={(event) => setFinal(event.target.value)}
@@ -434,19 +441,6 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
           {message}
         </p>
       </section>
-
-      {state.solved && (
-        <div className={styles.result} ref={resultRow}>
-          <ResultCard
-            dateKey={dateKey}
-            answer={state.finalAnswer}
-            source={state.source}
-            elapsedMs={state.elapsedMs}
-            misses={state.misses}
-            onMessage={setMessage}
-          />
-        </div>
-      )}
     </main>
   );
 }

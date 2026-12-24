@@ -27,14 +27,3 @@ export function formatDuration(ms: number): string {
   const seconds = Math.floor(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
-
-/** Consecutive solved days ending at `dateKey`. */
-export function countStreak(
-  dateKey: string,
-  isSolved: (key: string) => boolean,
-  previousDay: (key: string) => string | null,
-): number {
-  let streak = 0;
-  for (let key: string | null = dateKey; key && isSolved(key); key = previousDay(key)) streak++;
-  return streak;
-}

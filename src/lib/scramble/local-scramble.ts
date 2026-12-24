@@ -35,10 +35,6 @@ function read(dateKey: string): Partial<LocalScrambleState> | null {
   }
 }
 
-export function isDateSolved(dateKey: string): boolean {
-  return read(dateKey)?.solved === true;
-}
-
 export function loadLocalScramble(
   dateKey: string,
   id: string,

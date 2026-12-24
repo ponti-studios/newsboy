@@ -15,12 +15,6 @@
   font-size: clamp(1.4rem, 5vw, 1.85rem);
 }
 
-.intro {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-}
-
 .header {
   display: flex;
   align-items: center;
@@ -287,6 +281,36 @@
   font-size: 1.125rem;
 }
 
+/* The final clue, cut from the paper and taped up. */
+.clipping {
+  position: relative;
+  margin: calc(var(--spacing) * 2) calc(var(--spacing) * 1) var(--spacing);
+  border-block: 4px double var(--text-primary);
+  background: var(--color-surface-card);
+  padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
+  box-shadow: 0 8px 20px rgb(23 19 13 / 0.12);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.2rem, 5.6vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  rotate: -1deg;
+}
+
+.clipping::before {
+  content: "";
+  position: absolute;
+  top: -0.75rem;
+  left: 50%;
+  width: 5rem;
+  height: 1.25rem;
+  background: var(--color-feedback-present-accent);
+  opacity: 0.4;
+  translate: -50% 0;
+  rotate: 3deg;
+}
+
 .extracted {
   display: flex;
   justify-content: center;
@@ -305,20 +329,33 @@
   animation: scramble-pop 300ms var(--game-ease-out) 800ms both;
 }
 
-.finalLabel {
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
+/* The winning word turns to gold, with a glint that keeps passing over it. */
+.final[data-solved="true"] .slot {
+  border-color: #a97c10;
+  background: linear-gradient(110deg, #e0ac2b 35%, #fff4c2 48%, #f7cd55 56%, #e0ac2b 68%) 0 0 /
+    300% 100%;
+  color: #3a2803;
+  box-shadow: 0 3px 10px rgb(169 124 16 / 0.35);
+  animation: scramble-gold 2.2s linear infinite;
 }
 
 .final[data-fresh="true"] .slot {
-  border-color: var(--color-feedback-correct-accent);
-  background: var(--color-feedback-correct-bg);
-  color: var(--color-feedback-correct-text);
-  animation: scramble-wave 600ms var(--game-ease-out) both;
+  animation:
+    scramble-wave 600ms var(--game-ease-out) both,
+    scramble-gold 2.2s linear infinite;
 }
 
 .final[data-fresh="true"] .slot:nth-child(2n) {
-  animation-delay: 90ms;
+  animation-delay: 90ms, 0s;
+}
+
+@keyframes scramble-gold {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 .message {
@@ -326,29 +363,6 @@
   min-height: 1.25rem;
   text-align: center;
   color: var(--color-feedback-error-text);
-}
-
-/* Clears the sticky header when the result scrolls into view. */
-.result {
-  scroll-margin-top: 6rem;
-}
-
-.stats {
-  display: flex;
-  gap: calc(var(--spacing) * 6);
-  margin: calc(var(--spacing) * 3) 0 0;
-}
-
-.stats dt {
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-
-.stats dd {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
 }
 
 @keyframes scramble-shake {

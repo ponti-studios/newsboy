@@ -4,8 +4,6 @@
  */
 export type Cue = "tap" | "lift" | "miss" | "solve" | "win";
 
-const MUTE_KEY = "newsboy:scramble-muted";
-
 /** [frequency in Hz, start offset in seconds] per note. */
 const NOTES: Record<Cue, [number, number][]> = {
   tap: [[420, 0]],
@@ -38,24 +36,7 @@ const HAPTICS: Record<Cue, number | number[]> = {
 
 let context: AudioContext | null = null;
 
-export function loadMuted(): boolean {
-  try {
-    return window.localStorage.getItem(MUTE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function saveMuted(muted: boolean): void {
-  try {
-    window.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  } catch {
-    // Storage denied: the choice lasts for this visit.
-  }
-}
-
-export function playCue(cue: Cue, muted: boolean): void {
-  if (muted) return;
+export function playCue(cue: Cue): void {
   try {
     navigator.vibrate?.(HAPTICS[cue]);
     context ??= new AudioContext();

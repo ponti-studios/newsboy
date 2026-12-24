@@ -43,19 +43,3 @@ export function buildGameShareText(
     shareUrl,
   ].join("\n");
 }
-
-/** Spoiler-free: the date and link only, never words or the final answer. */
-export function buildScrambleShareText(
-  dateKey: string,
-  origin: string,
-  result?: { time: string; streak: number; misses: number },
-): string {
-  return [
-    `${BRAND_NAME} · 🔤 Word Scramble · ${formatShareDate(new Date(`${dateKey}T00:00:00Z`))}`,
-    result
-      ? `Solved in ${result.time} · ${result.misses === 0 ? "no misses" : `${result.misses} missed`} · 🔥 ${result.streak}`
-      : "Solved",
-    "",
-    `${origin.replace(/\/$/, "")}/scramble?src=share`,
-  ].join("\n");
-}
