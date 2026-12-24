@@ -13,7 +13,7 @@ import {
 } from "../lib/scramble/game.server";
 
 const answer = z.string().max(32);
-const number = z.number().int().min(1).max(SCRAMBLES_PER_DAY).default(1);
+const number = z.number().int().min(1).default(1);
 
 const payloadSchema = z.union([
   z.object({
@@ -41,6 +41,10 @@ export async function action({ request }: ActionFunctionArgs) {
   const todayKey = getDateKey(new Date(), resolveTimeZone(request.headers.get("Cookie")));
   if (!parsed.success || !isPlayableDate(parsed.data.dateKey, todayKey)) {
     return Response.json({ error: "Invalid scramble payload" }, { status: 400 });
+  }
+  // A page left open from when there were more a day: 409 tells it to reload.
+  if (parsed.data.number > SCRAMBLES_PER_DAY) {
+    return Response.json({ error: "Scramble no longer offered" }, { status: 409 });
   }
 
   const data = parsed.data;
