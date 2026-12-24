@@ -1,5 +1,5 @@
 {
-  "id": "d4330921-b8d5-4349-a19d-e2b1b2f43d2d",
+  "id": "21e66782-65dd-4850-8f51-2b391b16d44c",
   "prevId": "a0a70db6-4488-4d90-9895-6eda0b5325a5",
   "version": "7",
   "dialect": "postgresql",
@@ -1357,12 +1357,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "number": {
-          "name": "number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "clue": {
           "name": "clue",
           "type": "text",
@@ -1381,15 +1375,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source_url": {
-          "name": "source_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_title": {
-          "name": "source_title",
-          "type": "text",
+        "article_id": {
+          "name": "article_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -1414,17 +1402,11 @@
         }
       },
       "indexes": {
-        "games_scramble_puzzles_date_number_idx": {
-          "name": "games_scramble_puzzles_date_number_idx",
+        "games_scramble_puzzles_date_idx": {
+          "name": "games_scramble_puzzles_date_idx",
           "columns": [
             {
               "expression": "date_utc",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "number",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1436,7 +1418,22 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "games_scramble_puzzles_article_id_articles_id_fk": {
+          "name": "games_scramble_puzzles_article_id_articles_id_fk",
+          "tableFrom": "games_scramble_puzzles",
+          "tableTo": "articles",
+          "schemaTo": "labs",
+          "columnsFrom": [
+            "article_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

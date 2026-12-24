@@ -211,6 +211,13 @@
       "when": 1798063774900,
       "tag": "0029_scramble_puzzles",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798128360226,
+      "tag": "0030_scramble_daily_set",
+      "breakpoints": true
     }
   ]
 }
