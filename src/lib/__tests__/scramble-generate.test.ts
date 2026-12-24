@@ -19,10 +19,12 @@ const letters = (word: string) => [...word].sort().join("");
 const DATE = "2031-05-02";
 const URL_A = "https://example.com/scramble-test-a";
 
-const reply = (...candidates: object[]) => ({
-  choices: [{ message: { content: JSON.stringify({ candidates }) } }],
+const answer = (content: object) => ({
+  choices: [{ message: { content: JSON.stringify(content) } }],
   usage: { cost: 0.01 },
 });
+const reply = (...candidates: object[]) => answer({ candidates });
+const solved = (guess: string) => answer({ guess, ordinaryWord: true, familyFriendly: true });
 
 describe("composing words for a news answer", () => {
   it.each(["BUDGET", "VERDICT", "ELECTION"])("builds four words for %s", (answer) => {
@@ -77,21 +79,17 @@ describe("generating from headlines", () => {
     await db.delete(gamesTopics).where(eq(gamesTopics.slug, "scramble-test"));
   });
 
-  it("stores the first usable candidate and serves it", async () => {
-    chat.mockResolvedValue(
-      reply(
-        { finalAnswer: "BUDGET", clue: "The budget passed", url: URL_A },
-        { finalAnswer: "LEDGER", clue: "Balanced", url: "https://elsewhere.example" },
-        { finalAnswer: "THRIFT", clue: "The council's new virtue", url: URL_A },
-      ),
-    );
+  it("stores the first candidate that passes and serves it", async () => {
+    chat
+      .mockResolvedValueOnce(reply({ finalAnswer: "THRIFT", clue: "A new virtue", article: 1 }))
+      .mockResolvedValueOnce(solved("THRIFT"));
     expect(await generateScramble(DATE)).toBe("created");
 
     const served = await loadScramblePuzzle(DATE);
     expect(served.finalAnswer).toBe("THRIFT");
     expect(served.source).toEqual({ title: "Council passes spending plan", url: URL_A });
     expect(await generateScramble(DATE)).toBe("exists");
-    expect(chat).toHaveBeenCalledTimes(1);
+    expect(chat).toHaveBeenCalledTimes(2);
   });
 
   it("gives up after bounded attempts and leaves the fallback in place", async () => {
