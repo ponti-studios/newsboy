@@ -42,7 +42,7 @@ export function HowToPlaySheet({ isScramble = false, rowClassName }: HowToPlaySh
               to the clue.
             </p>
             <p className={styles.body}>
-              There are 20 shared puzzles each day, usually drawn from BBC News and drafted by AI.
+              There are 10 shared puzzles each day, usually drawn from BBC News and drafted by AI.
               Skip any you like. This device saves your progress.
             </p>
           </>

@@ -86,20 +86,20 @@ describe("generating from the news", () => {
       .mockResolvedValueOnce(solved("THRIFT"))
       .mockResolvedValueOnce(reply({ finalAnswer: "ANCHOR", clue: "It holds fast", article: 1 }))
       .mockResolvedValueOnce(solved("ANCHOR"));
-    expect(await generateScrambles(DATE)).toEqual({ created: 2, existing: 0, failed: 18 });
+    expect(await generateScrambles(DATE)).toEqual({ created: 2, existing: 0, failed: 8 });
 
     const first = await loadScramblePuzzle(DATE);
     expect(first.finalAnswer).toBe("THRIFT");
     expect(first.source).toEqual({ title: "Council passes spending plan", url: url("a") });
     expect((await loadScramblePuzzle(DATE, 2)).finalAnswer).toBe("ANCHOR");
 
-    expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 2, failed: 18 });
+    expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 2, failed: 8 });
     expect(chat).toHaveBeenCalledTimes(4);
   });
 
   it("stops after repeated failures and leaves the fallbacks in place", async () => {
     chat.mockRejectedValue(new Error("provider down"));
-    expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 0, failed: 20 });
+    expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 0, failed: 10 });
     expect(chat).toHaveBeenCalledTimes(9);
     expect((await loadScramblePuzzle(DATE)).source).toBeUndefined();
   });
