@@ -193,6 +193,12 @@
   cursor: pointer;
 }
 
+/* Drawn inward: the word card clips anything outside it. */
+.pick:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: -4px;
+}
+
 .pick:disabled {
   cursor: default;
 }
@@ -370,7 +376,7 @@
   border-radius: 50%;
 }
 
-/* A disabled button swallows taps; let them reach the card, which opens the keyboard. */
+/* A disabled button swallows taps; let them reach the row, which takes the tray. */
 .slot:disabled {
   pointer-events: none;
 }
@@ -433,7 +439,8 @@
   }
 }
 
-.tile:active {
+/* As specific as the hover lift above, and later, so a click still presses. */
+.tile:not(:disabled):active {
   transform: translateY(3px);
   box-shadow:
     var(--catch),
@@ -536,6 +543,10 @@
 
 .extracted span[data-filled="true"] {
   color: var(--color-feedback-present-accent);
+}
+
+/* Only just-solved letters wait for their flight; restored ones are simply there. */
+.extracted span[data-fresh="true"] {
   animation: scramble-pop 250ms var(--game-ease-out) 1100ms both;
 }
 

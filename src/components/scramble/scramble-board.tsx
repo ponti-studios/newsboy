@@ -65,13 +65,23 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
   };
 
   useEffect(() => {
-    const saved = loadLocalScramble(dateKey, number, id, words.length);
+    const stored = loadLocalScramble(dateKey, number, id, words.length);
+    // A full row that never got its answer back would sit there with no tiles
+    // left, so hand those letters back.
+    const saved = {
+      ...stored,
+      words: stored.words.map((word, i) =>
+        !stored.correct[i] && word.length === words[i].scramble.length ? "" : word,
+      ),
+      finalAnswer:
+        !stored.solved && stored.finalAnswer.length === finalLength ? "" : stored.finalAnswer,
+    };
     live.current = saved;
     setState(saved);
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
-  }, [dateKey, number, id, words.length]);
+  }, [dateKey, number, id, words, finalLength]);
 
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, number, state);
@@ -109,11 +119,8 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     setActive((current) => (current === index ? (next ?? FINAL) : current));
   };
 
-  const miss = (index: number, value: string) => {
-    update((prev) => ({ ...prev, misses: prev.misses + 1 }));
-    setMissed(index);
-    playCue("miss");
-    // Long enough to see what was wrong, then hand the letters back.
+  // Long enough to see what was typed, then the letters go back to the tray.
+  const handBack = (index: number, value: string) => {
     window.setTimeout(() => {
       const final = index === FINAL;
       const current = final ? live.current.finalAnswer : live.current.words[index];
@@ -125,6 +132,13 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       );
       setMissed((row) => (row === index ? null : row));
     }, 700);
+  };
+
+  const miss = (index: number, value: string) => {
+    update((prev) => ({ ...prev, misses: prev.misses + 1 }));
+    setMissed(index);
+    playCue("miss");
+    handBack(index, value);
   };
 
   const setWord = async (index: number, next: string) => {
@@ -146,6 +160,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       else miss(index, value);
     } catch {
       setMessage(OFFLINE_MESSAGE);
+      handBack(index, value);
     }
   };
 
@@ -178,6 +193,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       );
     } catch {
       setMessage(OFFLINE_MESSAGE);
+      handBack(FINAL, value);
     }
   };
 
@@ -356,11 +372,15 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         {/* The answer says it all once it's in. */}
         {!state.solved && (
           <div className={styles.extracted} ref={extractRow}>
-            {[...extracted.join("")].map((letter, i) => (
-              <span data-filled={letter !== "·"} key={`${i}-${letter}`}>
-                {letter}
-              </span>
-            ))}
+            {extracted
+              .flatMap((letters, word) =>
+                Array.from(letters, (letter) => ({ letter, isFresh: fresh.includes(word) })),
+              )
+              .map(({ letter, isFresh }, i) => (
+                <span data-filled={letter !== "·"} data-fresh={isFresh} key={`${i}-${letter}`}>
+                  {letter}
+                </span>
+              ))}
           </div>
         )}
         <Slots

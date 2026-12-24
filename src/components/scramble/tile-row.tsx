@@ -2,7 +2,7 @@ import { forwardRef, type CSSProperties, type PointerEvent } from "react";
 
 import styles from "./scramble-board.module.css";
 
-/** Keeps a tap on a tile from blurring the typing field or opening a keyboard. */
+/** Keeps a mouse click from moving focus off the row you picked. */
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
 interface SlotsProps {
