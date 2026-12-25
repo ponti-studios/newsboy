@@ -416,10 +416,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 3.25rem;
+  height: 2.875rem;
   padding: 0;
   border-style: solid;
-  border-width: 2px 4px 9px;
+  border-width: 2px 3px 7px;
   border-color: var(--top) var(--right) var(--front) var(--left);
   border-radius: 7px;
   background:
@@ -442,7 +442,9 @@
 }
 
 .tile {
+  max-width: 2.625rem;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1.2rem;
   font-weight: 600;
   line-height: 1;
 }
@@ -463,7 +465,7 @@
   --hollow: #807a6f;
   --legend: #fbf7ea;
 
-  width: 2.75rem;
+  width: 2.5rem;
   flex: none;
 }
 
@@ -691,7 +693,7 @@
 
   .tile,
   .iconButton {
-    height: 2.75rem;
+    height: 2.625rem;
   }
 
   .dock {
