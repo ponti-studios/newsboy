@@ -1,4 +1,4 @@
-import { History as HistoryIcon, LogIn, Settings } from "lucide-react";
+import { History as HistoryIcon, LogIn, Menu, Settings } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Link } from "react-router";
 
@@ -30,7 +30,7 @@ function closeOnNavigate(event: MouseEvent<HTMLElement>) {
   if ((event.target as Element).closest("a")) event.currentTarget.closest("dialog")?.close();
 }
 
-/** The phone header: logo and game name, with everything else in a drawer behind them. */
+/** The phone header: menu icon, logo and game name, with everything else in a drawer behind them. */
 export function MobileMenu({
   games,
   currentSlug,
@@ -48,6 +48,7 @@ export function MobileMenu({
           className={styles.trigger}
           aria-label={`Open ${BRAND_NAME} menu${currentName ? `, playing ${currentName}` : ""}`}
         >
+          <Menu aria-hidden="true" className={styles.menuIcon} size={20} />
           <img className="h-6 w-auto" src="/newsboy-logo.png" alt="" />
           {currentName && <span className={styles.gameName}>{currentName}</span>}
         </SheetTrigger>

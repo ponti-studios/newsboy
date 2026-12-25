@@ -171,9 +171,6 @@
   align-items: center;
   align-content: center;
   min-height: 3.25rem;
-  border-color: color-mix(in srgb, var(--color-feedback-correct-bg) 35%, transparent);
-  background:
-    var(--grain), color-mix(in srgb, var(--color-feedback-correct-bg) 6%, var(--color-surface-card));
 }
 
 .word[data-active="true"]:not([data-correct="true"]),
