@@ -37,7 +37,7 @@ export function flyLetter(
   const ghost = document.createElement("span");
   ghost.textContent = letter;
   ghost.setAttribute("aria-hidden", "true");
-  ghost.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--color-surface-navigation);color:var(--color-navigation);font-weight:900;font-size:1.25rem;box-shadow:0 10px 20px rgb(0 0 0 / .25);pointer-events:none;z-index:100;opacity:0`;
+  ghost.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#e4dcc6;color:#38332a;font-weight:900;font-size:1.25rem;box-shadow:0 10px 20px rgb(0 0 0 / .25);pointer-events:none;z-index:100;opacity:0`;
   document.body.append(ghost);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2);
   const dy = b.top + b.height / 2 - (a.top + a.height / 2);
