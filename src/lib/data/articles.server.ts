@@ -276,6 +276,14 @@ export async function recordArticleRejection(
     .where(eq(articles.id, articleId));
 }
 
+/** Drop a topic's unused articles, e.g. once its feed moves to another source. */
+export async function expirePendingArticles(gamesTopicId: number): Promise<void> {
+  await db
+    .update(articles)
+    .set({ status: "expired" })
+    .where(and(eq(articles.status, "pending"), eq(articles.gamesTopicId, gamesTopicId)));
+}
+
 /**
  * Mark pending articles older than `game.articleExpiryDays` as 'expired' so
  * they drop out of future selection. Returns the number expired.

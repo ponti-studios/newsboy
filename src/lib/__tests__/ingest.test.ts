@@ -166,6 +166,18 @@ describe("ensureGameCatalog", () => {
       bbcTopics.map(({ slug, name, feedUrl, feedLabel }) => ({ slug, name, feedUrl, feedLabel })),
     ).toEqual([
       {
+        slug: "technology",
+        name: "Tech News",
+        feedUrl: "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        feedLabel: "BBC Technology",
+      },
+      {
+        slug: "sports",
+        name: "Sports News",
+        feedUrl: "https://feeds.bbci.co.uk/sport/rss.xml",
+        feedLabel: "BBC Sport",
+      },
+      {
         slug: "politics",
         name: "Politics",
         feedUrl: "https://feeds.bbci.co.uk/news/politics/rss.xml",
@@ -226,6 +238,31 @@ describe("ensureGameCatalog", () => {
       where: (table, { eq }) => eq(table.slug, "politics"),
     });
     expect(activated).toMatchObject({ active: true, activationPending: false });
+  });
+
+  it("expires unused articles from a feed the catalog has replaced", async () => {
+    const [topic] = await db
+      .insert(gamesTopics)
+      .values({
+        slug: "technology",
+        name: "Tech News",
+        feedUrl: "https://example.com/old-feed",
+        feedLabel: "Old Label",
+        systemPromptPath: "src/prompts/game-generation.md",
+      })
+      .returning();
+    await db.insert(articles).values([
+      { gamesTopicId: topic!.id, url: "https://example.com/unused", title: "Unused" },
+      { gamesTopicId: topic!.id, url: "https://example.com/used", title: "Used", status: "used" },
+    ]);
+
+    await ensureGameCatalog();
+
+    const rows = await db.query.articles.findMany();
+    expect(Object.fromEntries(rows.map((row) => [row.title, row.status]))).toEqual({
+      Unused: "expired",
+      Used: "used",
+    });
   });
 
   it("renames a stale row that already holds a catalog feed URL under a different slug", async () => {
