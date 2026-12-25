@@ -61,3 +61,34 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Fly builds the Dockerfile at deploy time, so build and boot it here first.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2
+      - name: Build the production image
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
+            --build-arg NEWSBOY_APP_URL=https://newsboy.lvh.me \
+            --tag newsboy:ci .
+      - name: Boot it and check /healthz
+        run: |
+          docker run --detach --name newsboy --publish 3000:3000 \
+            --env DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:1/none \
+            --env NEWSBOY_APP_URL=https://newsboy.lvh.me \
+            --env HOMINEM_API_URL=https://api.lvh.me \
+            --env HOMINEM_INTERNAL_API_URL=https://api.lvh.me \
+            newsboy:ci
+          for _ in $(seq 1 30); do
+            curl --fail --silent --max-time 2 http://localhost:3000/healthz > /dev/null && exit 0
+            sleep 1
+          done
+          docker logs newsboy
+          exit 1
