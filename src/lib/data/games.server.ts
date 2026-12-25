@@ -6,6 +6,8 @@
 import type { GamesTopic } from "~/lib/infrastructure/db";
 import { and, db, eq, gamesTopics, inArray, or } from "~/lib/infrastructure/db";
 
+import { RETIRED_TOPIC_SLUGS } from "../generation/catalog";
+
 export async function getGameBySlug(slug: string): Promise<GamesTopic | null> {
   const row = await db.query.gamesTopics.findFirst({ where: eq(gamesTopics.slug, slug) });
   return row ?? null;
@@ -14,6 +16,14 @@ export async function getGameBySlug(slug: string): Promise<GamesTopic | null> {
 export async function getActiveGames(): Promise<GamesTopic[]> {
   return db.query.gamesTopics.findMany({
     where: eq(gamesTopics.active, true),
+    orderBy: gamesTopics.name,
+  });
+}
+
+/** Active and retired topics: everything a player may have history in. */
+export async function getGamesWithHistory(): Promise<GamesTopic[]> {
+  return db.query.gamesTopics.findMany({
+    where: or(eq(gamesTopics.active, true), inArray(gamesTopics.slug, [...RETIRED_TOPIC_SLUGS])),
     orderBy: gamesTopics.name,
   });
 }

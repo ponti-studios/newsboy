@@ -1,15 +1,18 @@
-import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
+import { redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 
 import { GameBoard } from "../components/game";
 import { useTimeZone } from "../hooks/use-timezone";
 import { getGameBySlug } from "../lib/data/games.server";
 import { loadPlayerStats } from "../lib/data/history.server";
 import { loadActivePublicPuzzleWithAttempt } from "../lib/data/puzzle.server";
+import { DEFAULT_GAME_SLUG, RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
 import { readTimeZoneCookie } from "../lib/puzzle/timezone";
 import { getGameUser } from "../server/auth";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const topic = params.topic!;
+  // Old links and home-screen shortcuts to a retired game land on its successor.
+  if (RETIRED_TOPIC_SLUGS.includes(topic)) throw redirect(`/${DEFAULT_GAME_SLUG}`);
   const game = await getGameBySlug(topic);
   if (!game || !game.active) {
     throw new Response("Unknown game", { status: 404 });

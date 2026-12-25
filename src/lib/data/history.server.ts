@@ -8,7 +8,7 @@ import {
 } from "../puzzle/stats";
 import type { GameGuess, GameStatus, PuzzleAnswerType } from "../puzzle/types";
 import { listAttemptsForUserInRange, loadAllAttemptsForUser } from "./attempts.server";
-import { getActiveGames } from "./games.server";
+import { getActiveGames, getGamesWithHistory } from "./games.server";
 import {
   getEarliestPuzzleDateKeyAcrossTopics,
   getExistingPuzzlesAcrossTopics,
@@ -31,7 +31,7 @@ const WEEK_DAYS = 7;
  * which only needs the numbers.
  */
 export async function loadPlayerStats(userId: string): Promise<PuzzleHistoryStats> {
-  const games = await getActiveGames();
+  const games = await getGamesWithHistory();
   const gameIds = games.map((game) => game.id);
   const allAttempts = await loadAllAttemptsForUser(userId, gameIds);
   return computeHistoryStats(allAttempts);
@@ -111,8 +111,10 @@ export async function loadPuzzleHistory(
   userId: string,
   { page }: { page: number },
 ): Promise<PuzzleHistoryPage> {
-  const games = await getActiveGames();
+  const [games, historyGames] = await Promise.all([getActiveGames(), getGamesWithHistory()]);
   const gameIds = games.map((game) => game.id);
+  // Past attempts still count after a game is retired.
+  const historyIds = historyGames.map((game) => game.id);
   const gameBySlug = new Map(games.map((game) => [game.id, game]));
 
   const todayKey = getDateKey(new Date(), "UTC");
@@ -121,9 +123,9 @@ export async function loadPuzzleHistory(
   const weekStartKey = addDaysToDateKey(weekEndKey, -(WEEK_DAYS - 1)) ?? weekEndKey;
 
   const [rows, allAttempts, earliestPuzzleKey, weekExistingPuzzles] = await Promise.all([
-    listAttemptsForUserInRange(userId, gameIds, { fromKey: weekStartKey, toKey: weekEndKey }),
-    loadAllAttemptsForUser(userId, gameIds),
-    getEarliestPuzzleDateKeyAcrossTopics(gameIds),
+    listAttemptsForUserInRange(userId, historyIds, { fromKey: weekStartKey, toKey: weekEndKey }),
+    loadAllAttemptsForUser(userId, historyIds),
+    getEarliestPuzzleDateKeyAcrossTopics(historyIds),
     getExistingPuzzlesAcrossTopics(gameIds, weekStartKey, weekEndKey),
   ]);
 
