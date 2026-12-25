@@ -37,11 +37,13 @@ function positionsFor(word: string, letters: string[]): number[] | null {
 
 /**
  * Picks four words whose marked letters are exactly an anagram of
- * `finalAnswer` (6 to 8 letters). Returns null when no combination turns up.
+ * `finalAnswer` (6 to 8 letters), never using a word in `banned`. Returns null
+ * when no combination turns up.
  */
 export function composeScrambleWords(
   finalAnswer: string,
   random: () => number = Math.random,
+  banned: ReadonlySet<string> = new Set(),
 ): ScrambleWord[] | null {
   if (!/^[A-Z]{6,8}$/.test(finalAnswer)) return null;
   const counts = Array.from(
@@ -59,6 +61,7 @@ export function composeScrambleWords(
       const options = SCRAMBLE_WORD_POOL.filter(
         (word) =>
           word !== finalAnswer &&
+          !banned.has(word) &&
           !words.some((chosen) => chosen.answer === word) &&
           positionsFor(word, group),
       );

@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { insertScramble, listScramblesSince } from "../data/scramble.server";
+import {
+  insertScramble,
+  listDailyWords,
+  listRecentStories,
+  listScramblesSince,
+} from "../data/scramble.server";
 import {
   getConfiguredMaxTokens,
   getConfiguredReasoningEffort,
@@ -62,6 +67,7 @@ export type ScrambleRejection =
   | "unknown-article"
   | "clue-empty-or-too-long"
   | "clue-gives-answer-away"
+  | "clue-gives-daily-word-away"
   | "clue-unsafe"
   | "no-word-set"
   | "solver-got-another-word"
@@ -82,6 +88,8 @@ export function checkCandidate(
   offered: readonly ScrambleSource[],
   excluded: ReadonlySet<string>,
   random: () => number = Math.random,
+  /** The date's Daily Word answers, which this puzzle mustn't hand over. */
+  dailyWords: ReadonlySet<string> = new Set(),
 ): { pick: ScramblePick } | { rejected: ScrambleRejection } {
   const answer = candidate.finalAnswer.trim();
   if (!/^[a-z]{6,8}$/i.test(answer)) return { rejected: "not-6-to-8-letters" };
@@ -96,8 +104,11 @@ export function checkCandidate(
   if (clue.split(/\s+/).some((word) => normalizeLetters(word).includes(stem))) {
     return { rejected: "clue-gives-answer-away" };
   }
+  if (clue.split(/\s+/).some((word) => dailyWords.has(normalizeLetters(word)))) {
+    return { rejected: "clue-gives-daily-word-away" };
+  }
   if (containsPromptControlText(clue)) return { rejected: "clue-unsafe" };
-  const words = composeScrambleWords(finalAnswer, random);
+  const words = composeScrambleWords(finalAnswer, random, dailyWords);
   if (!words) return { rejected: "no-word-set" };
   return { pick: { finalAnswer, clue, source: { title: article.title, url: article.url }, words } };
 }
@@ -198,6 +209,7 @@ export async function draftScramble(
   offered: readonly Story[],
   used: ReadonlySet<string>,
   usedHeadlines: readonly string[] = [],
+  dailyWords: ReadonlySet<string> = new Set(),
 ): Promise<{ pick: ScramblePick | null; costUsd: number }> {
   const excluded = new Set(used);
   const rejections: { finalAnswer: string; reason: ScrambleRejection }[] = [];
@@ -238,7 +250,7 @@ export async function draftScramble(
           reject("", "malformed");
           continue;
         }
-        const checked = checkCandidate(parsed.data, offered, excluded);
+        const checked = checkCandidate(parsed.data, offered, excluded, Math.random, dailyWords);
         if ("rejected" in checked) {
           reject(parsed.data.finalAnswer, checked.rejected);
           continue;
@@ -264,9 +276,19 @@ export interface ScrambleDayResult {
   failed: number;
 }
 
+/** Feed links carry tracking queries; the story is the address without them. */
+const storyUrl = (url: string) => url.split(/[?#]/)[0];
+
+const toStory = (row: { url: string; title: string; description: string | null }): Story => ({
+  url: storyUrl(row.url),
+  title: row.title,
+  description: row.description ?? "",
+});
+
 /**
- * Gap-fills a date's set from the day's top stories, one story per puzzle. A
- * number it can't fill keeps serving a checked-in puzzle.
+ * Gap-fills a date's set, one story per puzzle: first the BBC articles behind
+ * that date's Daily Words, then the day's top stories. A number it can't fill
+ * keeps serving a checked-in puzzle.
  */
 export async function generateScrambles(
   dateKey: string,
@@ -286,14 +308,37 @@ export async function generateScrambles(
   if (missing.length === 0) return result;
 
   const usedUrls = new Set(recent.map((row) => row.sourceUrl));
+  const daily = await listDailyWords(dateKey);
+  const dailyWords = new Set(daily.map((row) => row.answer));
+  const pairs = daily.filter(
+    (row) =>
+      new URL(row.feedUrl).hostname === "feeds.bbci.co.uk" && !usedUrls.has(storyUrl(row.url)),
+  );
+  const cutoff = new Date(now.getTime() - FRESH_HOURS * 3_600_000);
   let offered = (await topStories(now)).filter((story) => !usedUrls.has(story.url));
   const used = new Set(recent.map((row) => row.finalAnswer));
   const headlines = today.map((row) => row.sourceTitle);
   let failuresInARow = 0;
 
   for (const number of missing) {
-    if (offered.length === 0 || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
-    const { pick, costUsd } = await draftScramble(dateKey, offered, used, headlines);
+    if ((!offered.length && !pairs.length) || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
+    let costUsd = 0;
+    const draftFrom = async (stories: readonly Story[]) => {
+      if (stories.length === 0) return null;
+      const draft = await draftScramble(dateKey, stories, used, headlines, dailyWords);
+      costUsd += draft.costUsd;
+      return draft.pick;
+    };
+    // The Daily Word's own article, else another from its topic, else the top stories.
+    const pair = pairs.shift();
+    let pick = pair ? await draftFrom([toStory(pair)]) : null;
+    if (pair && !pick) {
+      const others = (await listRecentStories(pair.topicId, cutoff)).map(toStory);
+      pick = await draftFrom(
+        others.filter(({ url }) => !usedUrls.has(url) && url !== storyUrl(pair.url)),
+      );
+    }
+    pick ??= await draftFrom(offered);
     if (!pick) {
       failuresInARow++;
       logger.error(
@@ -315,7 +360,8 @@ export async function generateScrambles(
       costUsd,
     });
     offered = offered.filter((story) => story.url !== source.url);
-    used.add(pick.finalAnswer);
+    usedUrls.add(source.url);
+    used.add(puzzle.finalAnswer);
     headlines.push(source.title);
     if (inserted) {
       result.created++;

@@ -206,6 +206,12 @@ a clue from the freshest pending headlines (`lib/scramble/generate.server.ts`,
 words whose marked letters spell it (`lib/scramble/compose.ts`), and the result
 is stored in `games_scramble_puzzles`. Articles are not marked used.
 
+The day's first puzzles come from the articles behind that date's Daily Words, for
+topics on a BBC feed, one each. If an article can't make a fair puzzle, another
+recent story from its topic is tried, then the top stories, which also fill the
+remaining numbers. A clue or word never repeats one of that date's Daily Word
+answers. A date whose puzzles already exist is left as it is.
+
 Generation only fills future dates and never overwrites one; `--force` and
 `--topic` runs do not regenerate it. A date with no row is served from the
 checked-in list in `lib/scramble/puzzles.server.ts`. Answers and the source
