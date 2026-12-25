@@ -106,7 +106,7 @@ jobs:
           # gpt-5-mini reasoning tokens count against the completion cap; at the
           # default effort and 4000 tokens they starve the JSON answer (empty or
           # truncated responses).
-          GAME_REASONING_EFFORT: low
+          GAME_REASONING_EFFORT: medium
           GAME_MAX_TOKENS: "8000"
           INPUT_EVENT_NAME: ${{ github.event_name }}
           INPUT_DAYS_AHEAD: ${{ inputs.daysAhead }}
