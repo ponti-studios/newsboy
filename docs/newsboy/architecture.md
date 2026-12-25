@@ -67,12 +67,12 @@ spending through the remaining attempt budget.
 
 `lib/generation/catalog.ts` defines the catalog. `ensureGameCatalog` upserts it
 into `games_topics` whenever ingest runs, so adding a catalog entry provisions
-the topic. The default slug is `reality`.
+the topic. The default slug is `reality`, shown as
+Reality TV. The retired `page-six` and `tmz` games were folded into it: their past
+puzzles stay in history.
 
 - `reality` uses Reality Blurred: `https://realityblurred.com/realitytv/feed`
 - `technology` uses BBC Technology: `https://feeds.bbci.co.uk/news/technology/rss.xml`
-- `page-six` uses Page Six: `https://pagesix.com/feed/`
-- `tmz` uses TMZ: `https://www.tmz.com/rss.xml`
 - `sports` uses BBC Sport: `https://feeds.bbci.co.uk/sport/rss.xml`
 - `politics` uses BBC Politics: `https://feeds.bbci.co.uk/news/politics/rss.xml`
 - `business` uses BBC Business: `https://feeds.bbci.co.uk/news/business/rss.xml`
@@ -114,7 +114,7 @@ usually more incoming articles than daily puzzles, so oldest first would make
 the game drift toward stale news.
 
 Everything is scoped to one `games_topics` row. Reality never borrows a
-Page Six story, for example. The generator also excludes answers used in the
+sports story, for example. The generator also excludes answers used in the
 last 90 days and every answer ever published for that game.
 
 ### Generate, check, and retry

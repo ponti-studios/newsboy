@@ -265,6 +265,23 @@ describe("ensureGameCatalog", () => {
     });
   });
 
+  it("switches off retired games without deleting them", async () => {
+    await db.insert(gamesTopics).values({
+      slug: "tmz",
+      name: "TMZ",
+      feedUrl: "https://example.com/tmz",
+      feedLabel: "TMZ",
+      systemPromptPath: "src/prompts/game-generation.md",
+    });
+
+    await ensureGameCatalog();
+
+    const tmz = await db.query.gamesTopics.findFirst({
+      where: (table, { eq }) => eq(table.slug, "tmz"),
+    });
+    expect(tmz).toMatchObject({ active: false, activationPending: false });
+  });
+
   it("renames a stale row that already holds a catalog feed URL under a different slug", async () => {
     const reality = GAME_CATALOG[0];
     await db.insert(gamesTopics).values({
