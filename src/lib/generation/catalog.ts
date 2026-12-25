@@ -12,8 +12,8 @@ export const GAME_CATALOG = [
     slug: "technology",
     name: "Tech News",
     genre: "technology",
-    feedUrl: "https://techcrunch.com/feed/",
-    feedLabel: "TechCrunch",
+    feedUrl: "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    feedLabel: "BBC Technology",
   },
   {
     slug: "page-six",
@@ -33,8 +33,8 @@ export const GAME_CATALOG = [
     slug: "sports",
     name: "Sports News",
     genre: "sports",
-    feedUrl: "https://www.cbssports.com/rss/headlines/",
-    feedLabel: "CBS Sports",
+    feedUrl: "https://feeds.bbci.co.uk/sport/rss.xml",
+    feedLabel: "BBC Sport",
   },
   {
     slug: "politics",

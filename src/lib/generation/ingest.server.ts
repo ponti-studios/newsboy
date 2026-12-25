@@ -19,6 +19,7 @@ import { getErrorMessage } from "../errors";
 import { createLogger } from "../logger.server";
 
 import {
+  expirePendingArticles,
   expireStaleArticles,
   claimArticleTextAttempt,
   getArticlesNeedingText,
@@ -361,5 +362,7 @@ export async function ensureGameCatalog(): Promise<void> {
           .values({ ...setValues, answerLength: 5 })
           .returning({ id: gamesTopics.id });
     if (!feed) throw new Error(`Failed to provision game catalog entry: ${entry.slug}`);
+    // A replaced source shouldn't keep supplying puzzles from its leftovers.
+    if (existing && existing.feedUrl !== entry.feedUrl) await expirePendingArticles(existing.id);
   }
 }

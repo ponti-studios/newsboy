@@ -70,17 +70,19 @@ into `games_topics` whenever ingest runs, so adding a catalog entry provisions
 the topic. The default slug is `reality`.
 
 - `reality` uses Reality Blurred: `https://realityblurred.com/realitytv/feed`
-- `technology` uses TechCrunch: `https://techcrunch.com/feed/`
+- `technology` uses BBC Technology: `https://feeds.bbci.co.uk/news/technology/rss.xml`
 - `page-six` uses Page Six: `https://pagesix.com/feed/`
 - `tmz` uses TMZ: `https://www.tmz.com/rss.xml`
-- `sports` uses CBS Sports: `https://www.cbssports.com/rss/headlines/`
+- `sports` uses BBC Sport: `https://feeds.bbci.co.uk/sport/rss.xml`
 - `politics` uses BBC Politics: `https://feeds.bbci.co.uk/news/politics/rss.xml`
 - `business` uses BBC Business: `https://feeds.bbci.co.uk/news/business/rss.xml`
 - `science` uses BBC Science & Environment: `https://feeds.bbci.co.uk/news/science_and_environment/rss.xml`
 - `world` uses BBC World: `https://feeds.bbci.co.uk/news/world/rss.xml`
 - `health` uses BBC Health: `https://feeds.bbci.co.uk/news/health/rss.xml`
 
-BBC topics remain launch-pending until a puzzle exists for the current UTC
+Changing a topic's feed expires its unused articles from the old one.
+
+Politics, business, science, world and health remain launch-pending until a puzzle exists for the current UTC
 date. Ingest and scheduled generation include pending topics so they can build
 that puzzle; navigation and health checks include only active topics.
 
@@ -112,7 +114,7 @@ usually more incoming articles than daily puzzles, so oldest first would make
 the game drift toward stale news.
 
 Everything is scoped to one `games_topics` row. Reality never borrows a
-TechCrunch story, for example. The generator also excludes answers used in the
+Page Six story, for example. The generator also excludes answers used in the
 last 90 days and every answer ever published for that game.
 
 ### Generate, check, and retry
@@ -203,6 +205,12 @@ a clue from the freshest pending headlines (`lib/scramble/generate.server.ts`,
 `src/prompts/scramble-generation.md`). Code, not the model, then picks four
 words whose marked letters spell it (`lib/scramble/compose.ts`), and the result
 is stored in `games_scramble_puzzles`. Articles are not marked used.
+
+The day's first puzzles come from the articles behind that date's Daily Words, for
+topics on a BBC feed, one each. If an article can't make a fair puzzle, another
+recent story from its topic is tried, then the top stories, which also fill the
+remaining numbers. A clue or word never repeats one of that date's Daily Word
+answers. A date whose puzzles already exist is left as it is.
 
 Generation only fills future dates and never overwrites one; `--force` and
 `--topic` runs do not regenerate it. A date with no row is served from the
