@@ -36,13 +36,6 @@
   --color-action-share-bg-hover: var(--action-share-bg-hover);
   --color-action-share-text: var(--action-share-text);
   --color-link: var(--text-link);
-  --color-feedback-blend: var(--feedback-blend);
-  --color-surface-glass: var(--surface-glass);
-  --color-surface-glass-border: var(--surface-glass-border);
-  --color-surface-glass-ghost: var(--surface-glass-ghost);
-  --color-surface-glass-ghost-hover: var(--surface-glass-ghost-hover);
-  --color-surface-glass-ghost-border: var(--surface-glass-ghost-border);
-  --color-surface-glass-ghost-border-hover: var(--surface-glass-ghost-border-hover);
   --color-surface-scrim: var(--surface-scrim);
 }
 
@@ -178,20 +171,6 @@ svg {
   --action-share-text: rgba(23, 4, 12, 1);
   --text-link: rgba(52, 78, 217, 1);
 
-  /* Glass tints — translucency resolved from the palette at computed-value
-     time, so the values flip automatically with the dark theme. */
-  --surface-glass: color-mix(in srgb, var(--color-surface-card) 42%, transparent);
-  --surface-glass-border: color-mix(in srgb, var(--color-border-subtle) 60%, transparent);
-  --surface-glass-ghost: color-mix(in srgb, var(--color-surface-card) 34%, transparent);
-  --surface-glass-ghost-hover: color-mix(in srgb, var(--color-surface-card) 72%, transparent);
-  --surface-glass-ghost-border: color-mix(in srgb, var(--text-primary) 26%, transparent);
-  --surface-glass-ghost-border-hover: color-mix(in srgb, var(--text-primary) 45%, transparent);
-  --feedback-blend: color-mix(
-    in srgb,
-    var(--color-feedback-correct-bg) 52%,
-    var(--color-feedback-present-bg)
-  );
-
   /* Modal backdrop scrim. */
   --surface-scrim: rgba(0, 0, 0, 0.4);
 
@@ -239,17 +218,5 @@ svg {
     --feedback-present-accent: rgba(246, 190, 78, 1);
     --text-link: rgba(143, 166, 255, 1);
     --feedback-absent-border: var(--border-subtle);
-
-    /* Glass tints — dark theme: dark pane, lighter ghost surfaces. */
-    --surface-glass: color-mix(in srgb, var(--color-surface-page) 38%, transparent);
-    --surface-glass-border: color-mix(in srgb, var(--color-surface-card) 20%, transparent);
-    --surface-glass-ghost: color-mix(in srgb, var(--color-surface-card) 8%, transparent);
-    --surface-glass-ghost-hover: color-mix(in srgb, var(--color-surface-card) 18%, transparent);
-    --surface-glass-ghost-border: color-mix(in srgb, var(--color-surface-card) 26%, transparent);
-    --surface-glass-ghost-border-hover: color-mix(
-      in srgb,
-      var(--color-surface-card) 45%,
-      transparent
-    );
   }
 }

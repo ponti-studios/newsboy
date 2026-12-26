@@ -1,26 +1,26 @@
 /**
- * Glass update toast — the service-worker "new version" prompt.
+ * Update notice: the service-worker "new version" prompt.
  *
- * DESIGN SPEC (owned): frosted glass pane in the game's paper palette, springy
- * pop entrance, pinging "new build" beacon, icon actions — X defers, the
- * download arrow applies the update (named "Later"/"Update" for assistive
- * tech and the stories). Styling is Tailwind utilities merged via `cn`;
- * colors come from the `--surface-glass*` / `--feedback-blend` tokens in app.css;
- * animations & engine fallbacks live in pwa-update-prompt.module.css.
+ * DESIGN SPEC (owned): one small pink pill in the top corner, level with the
+ * navbar button, so it covers nothing and neither game controls nor browser
+ * chrome can hide it. Tapping it applies the update; there is no dismiss. The
+ * message is for screen readers only.
+ * Styling is Tailwind utilities merged via `cn`; the entrance animation lives
+ * in pwa-update-prompt.module.css.
  *
  * DO NOT restyle or repurpose this component without updating the Game/UpdatePrompt
- * stories (visible/hidden states, both button flows) and keeping the `role="status"`
- * live region, labelled buttons, and prefers-reduced-motion handling intact.
+ * stories (visible/hidden states, the update flow) and keeping the `role="status"`
+ * live region, the labelled button, and prefers-reduced-motion handling intact.
  */
 import { cn } from "cn";
-import { Download, X } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 import styles from "./pwa-update-prompt.module.css";
 
 export function PwaUpdatePrompt() {
   const {
-    needRefresh: [needRefresh, setNeedRefresh],
+    needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW();
 
@@ -31,44 +31,21 @@ export function PwaUpdatePrompt() {
       role="status"
       aria-live="polite"
       className={cn(
-        "border-surface-glass-border bg-surface-glass text-primary fixed right-(--game-gutter-right) bottom-(--game-gutter-bottom) isolate z-20 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border px-4.5 py-4 backdrop-blur-[26px] backdrop-saturate-[1.75] dark:backdrop-blur-[28px] dark:backdrop-saturate-[1.8]",
-        styles.promptSolid,
+        "bg-feedback-correct-bg text-feedback-correct-text fixed top-(--game-gutter-top) right-(--game-gutter-right) z-60 flex h-11 rounded-full shadow-lg",
         styles.animatePrompt,
       )}
     >
-      <p className="m-0 flex items-center gap-2.5 text-base font-extrabold tracking-wide">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "bg-feedback-correct-bg relative h-2 w-2 flex-none rounded-full",
-            styles.animateBeacon,
-          )}
-        />
-        A fresh version of Newsboy is ready.
-      </p>
-      <div className="relative mt-3.5 flex gap-2.5">
-        <button
-          type="button"
-          aria-label="Later"
-          onClick={() => setNeedRefresh(false)}
-          className={cn(
-            "icon-button border-surface-glass-ghost-border bg-surface-glass-ghost text-primary hover:border-surface-glass-ghost-border-hover hover:bg-surface-glass-ghost-hover border [backdrop-filter:blur(4px)] transition-[background-color,border-color] duration-200 [-webkit-backdrop-filter:blur(4px)]",
-          )}
-        >
-          <X className="size-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label="Update"
-          onClick={() => void updateServiceWorker(true)}
-          className={cn(
-            "icon-button from-feedback-correct-bg via-feedback-blend to-feedback-correct-bg text-feedback-correct-text border border-transparent bg-linear-135 bg-[length:180%_180%] transition-[translate,scale] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
-            styles.animateLiquid,
-          )}
-        >
-          <Download className="size-4" aria-hidden="true" />
-        </button>
-      </div>
+      <span className="sr-only">New version ready.</span>
+      <button
+        type="button"
+        aria-label="Update"
+        onClick={() => void updateServiceWorker(true)}
+        className="flex h-full min-w-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-4 text-sm font-extrabold text-inherit max-[23rem]:px-0"
+      >
+        {/* No room for the word beside the navbar button on the smallest phones. */}
+        <RotateCw className="hidden size-5 max-[23rem]:block" aria-hidden="true" />
+        <span className="max-[23rem]:hidden">Update</span>
+      </button>
     </div>
   );
 }

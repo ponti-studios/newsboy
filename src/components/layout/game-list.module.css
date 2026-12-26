@@ -55,9 +55,15 @@
 
 .dailyHeading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin: 0;
+}
+
+.logoName {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
 }
 
 .topics {

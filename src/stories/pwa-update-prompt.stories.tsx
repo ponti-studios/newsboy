@@ -10,7 +10,7 @@ const meta = { title: "Game/UpdatePrompt", parameters: { layout: "padded" } } sa
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const READY_MESSAGE = "A fresh version of Newsboy is ready.";
+const READY_MESSAGE = "New version ready.";
 
 /** Auroral light field so the frosted glass has something to blur. */
 const withAuroraBackdrop: Decorator = (Story) => (
@@ -35,7 +35,7 @@ export const Available: Story = {
     docs: {
       description: {
         story:
-          "Shown when the service worker has downloaded a new build and is waiting to activate. A frosted panel with a pinging “new build” beacon springs in; actions are icon buttons — X defers, the download arrow applies (named “Later”/“Update” for assistive tech). The shell is styled with Tailwind utilities merged via `cn`; only the animation keyframes, engine fallbacks, and button typography live in the component's CSS module. `needRefresh` is `true`, so the toast appears in the corner of the page.",
+          "Shown when the service worker has downloaded a new build and is waiting to activate. A small pink pill drops into the top corner: tapping Update applies it, and there is no dismiss. The message is read out to screen readers only.",
       },
     },
   },
@@ -48,7 +48,7 @@ export const AuroraShowcase: Story = {
     docs: {
       description: {
         story:
-          "The same toast over a moving aurora backdrop, where the backdrop blur and saturate actually have color to chew on. In the app the page behind is the cream newsprint (or dark mode charcoal), and the panel is clean frosted glass.",
+          "The same pill over a busy moving backdrop, to check it still stands out. In the app it sits beside the navbar button.",
       },
     },
   },
@@ -63,7 +63,7 @@ export const NoUpdateWaiting: Story = {
     docs: {
       description: {
         story:
-          "With no staged worker, `needRefresh` is `false` and the component renders nothing — the banner only exists while an update is ready.",
+          "With no staged worker, `needRefresh` is `false` and the component renders nothing — the pill only exists while an update is ready.",
       },
     },
   },
@@ -75,7 +75,7 @@ export const ApplyUpdate: Story = {
     docs: {
       description: {
         story:
-          "“Update” calls `updateServiceWorker(true)`, which activates the waiting worker and reloads the app. In the sandbox the banner is dismissed to mirror the post-update state.",
+          "“Update” calls `updateServiceWorker(true)`, which activates the waiting worker and reloads the app. In the sandbox the pill is dismissed to mirror the post-update state.",
       },
     },
   },
@@ -85,26 +85,6 @@ export const ApplyUpdate: Story = {
     await expect(banner).toHaveTextContent(READY_MESSAGE);
 
     await userEvent.click(canvas.getByRole("button", { name: "Update" }));
-
-    await expect(canvas.queryByRole("status")).not.toBeInTheDocument();
-  },
-};
-
-export const LaterDismiss: Story = {
-  render: promptWithUpdateAvailable,
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "“Later” hides the prompt (`setNeedRefresh(false)`) until the next `updatefound` event stages another build.",
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole("status")).toHaveTextContent(READY_MESSAGE);
-
-    await userEvent.click(canvas.getByRole("button", { name: "Later" }));
 
     await expect(canvas.queryByRole("status")).not.toBeInTheDocument();
   },

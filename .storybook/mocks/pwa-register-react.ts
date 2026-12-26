@@ -8,8 +8,8 @@
  * that renders that component needs this alias target.
  *
  * The hook keeps `needRefresh` as real component state, so stories can exercise
- * the prompt's actual interactions — "Update" and "Later" both dismiss the
- * banner, just as they do once a staged update completes or is deferred. The
+ * the prompt's "Update" button, which dismisses the
+ * banner just as a completed update would. The
  * module-scoped `refreshAvailable` flag is read once at mount time; stories
  * that want a specific initial state call `setRefreshAvailable` before
  * rendering.
