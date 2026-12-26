@@ -92,7 +92,7 @@ export default function GameAdminTopicArticles() {
   return (
     <div className="flex flex-col gap-8">
       <SectionIntro
-        title={topic.name}
+        title="Articles"
         actions={
           <fetcher.Form method="post">
             <Button type="submit" disabled={busy} isLoading={busy}>
@@ -160,8 +160,8 @@ export default function GameAdminTopicArticles() {
             <TableRow>
               <TableHead>Title</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Published</TableHead>
-              <TableHead>Article text</TableHead>
+              <TableHead className="max-sm:hidden">Published</TableHead>
+              <TableHead className="max-sm:hidden">Article text</TableHead>
               <TableHead>
                 <span className="sr-only">Action</span>
               </TableHead>
@@ -177,15 +177,18 @@ export default function GameAdminTopicArticles() {
                   >
                     {article.title}
                   </a>
+                  <span className="text-muted-foreground mt-1 block text-xs sm:hidden">
+                    {formatPublishedAt(article.publishedAt)}
+                  </span>
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={article.status} config={ARTICLE_STATUS} />
                 </TableCell>
-                <TableCell className="text-muted-foreground whitespace-nowrap">
+                <TableCell className="text-muted-foreground whitespace-nowrap max-sm:hidden">
                   {formatPublishedAt(article.publishedAt)}
                 </TableCell>
                 <TableCell
-                  className="text-muted-foreground"
+                  className="text-muted-foreground max-sm:hidden"
                   title={article.articleTextError ?? undefined}
                 >
                   {article.articleTextLength > 0
@@ -198,7 +201,7 @@ export default function GameAdminTopicArticles() {
                       <Link
                         to={`/admin/topics/${encodeURIComponent(topic.slug)}/create?articleId=${article.id}`}
                       >
-                        Create puzzle
+                        Create<span className="max-sm:sr-only"> puzzle</span>
                       </Link>
                     </Button>
                   ) : null}

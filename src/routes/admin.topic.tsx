@@ -36,9 +36,9 @@ export default function AdminTopicLayout() {
   ] as const;
   return (
     <>
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-xl font-semibold">{topic.name}</h1>
-        <nav aria-label={`${topic.name} admin`} className="flex gap-1 overflow-x-auto">
+        <nav aria-label={`${topic.name} admin`} className="-mx-3 flex flex-wrap gap-1 sm:mx-0">
           {items.map(([label, to]) => (
             <Link
               key={to}

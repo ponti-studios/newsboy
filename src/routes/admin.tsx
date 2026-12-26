@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, type LoaderFunctionArgs } from "react-router";
 
 import { requireGameAdminMiddleware } from "~/lib/admin/auth";
+import { SCRAMBLE_NAME } from "~/lib/scramble/rules";
 
 export const middleware = [requireGameAdminMiddleware];
 
@@ -18,7 +19,13 @@ export default function GameAdminLayout() {
   const location = useLocation();
   const path = location.pathname;
   const items = [
-    { id: "home", label: "All topics", to: "/admin", active: path === "/admin" },
+    { id: "home", label: "Coverage", to: "/admin", active: path === "/admin" },
+    {
+      id: "hot-type",
+      label: SCRAMBLE_NAME,
+      to: "/admin/hot-type",
+      active: path === "/admin/hot-type",
+    },
     { id: "topics", label: "Topics", to: "/admin/topics", active: path === "/admin/topics" },
   ] as const;
 

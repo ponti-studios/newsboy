@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 
 import { db } from "../infrastructure/db";
 import { articles, gamesPuzzles, gamesTopics, scramblePuzzles } from "../infrastructure/db/schema";
+import { SCRAMBLES_PER_DAY } from "../scramble/rules";
 
 export async function findScramble(dateKey: string, number: number) {
   const [row] = await db
@@ -10,6 +11,30 @@ export async function findScramble(dateKey: string, number: number) {
     .where(and(eq(scramblePuzzles.dateUtc, dateKey), eq(scramblePuzzles.number, number)))
     .limit(1);
   return row ?? null;
+}
+
+/** How many of each date's numbers are filled, for dates that have any. */
+export async function countScramblesByDate(fromKey: string, toKey: string) {
+  const rows = await db
+    .select({ dateUtc: scramblePuzzles.dateUtc, total: count() })
+    .from(scramblePuzzles)
+    .where(
+      and(
+        gte(scramblePuzzles.dateUtc, fromKey),
+        lte(scramblePuzzles.dateUtc, toKey),
+        lte(scramblePuzzles.number, SCRAMBLES_PER_DAY),
+      ),
+    )
+    .groupBy(scramblePuzzles.dateUtc);
+  return Object.fromEntries(rows.map((row) => [row.dateUtc, row.total]));
+}
+
+export async function listScramblesForDate(dateKey: string) {
+  return db
+    .select()
+    .from(scramblePuzzles)
+    .where(eq(scramblePuzzles.dateUtc, dateKey))
+    .orderBy(asc(scramblePuzzles.number));
 }
 
 /** Every puzzle from `dateKey` on: what's already used, and what's already filled. */
