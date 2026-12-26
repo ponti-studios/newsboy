@@ -1,12 +1,14 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cleanAll } from "../../data/test-db";
 import { db } from "../infrastructure/db";
-import { scramblePuzzles } from "../infrastructure/db/schema";
+import { articles, gamesPuzzles, scramblePuzzles } from "../infrastructure/db/schema";
 import { composeScrambleWords } from "../scramble/compose";
 import { loadScramblePuzzle } from "../scramble/game.server";
 import { generateScrambles, topStories } from "../scramble/generate.server";
 import { extractLetters } from "../scramble/rules";
 import { SCRAMBLE_WORD_POOL } from "../scramble/word-pool";
+import { seedGame } from "./test-helpers";
 
 const chat = vi.hoisted(() => vi.fn());
 vi.mock("../infrastructure/ai", async (importOriginal) => ({
@@ -96,6 +98,40 @@ describe("generating from the news", () => {
 
     expect(await generateScrambles(DATE)).toEqual({ created: 0, existing: 2, failed: 8 });
     expect(chat).toHaveBeenCalledTimes(4);
+  });
+
+  it("starts with the article behind the date's Daily Word", async () => {
+    await cleanAll();
+    const game = await seedGame({
+      slug: "technology",
+      feedUrl: "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    });
+    const [article] = await db
+      .insert(articles)
+      .values({ gamesTopicId: game.id, url: url("paired"), title: "Chip plant opens" })
+      .returning();
+    await db.insert(gamesPuzzles).values({
+      gamesTopicId: game.id,
+      articleId: article!.id,
+      dateUtc: DATE,
+      answer: "CHIPS",
+      answerType: "storyline",
+      normalizedAnswer: "CHIPS",
+      clue: "Made in the new plant",
+      detail: "A new plant",
+    });
+    chat
+      .mockResolvedValueOnce(reply({ finalAnswer: "THRIFT", clue: "A new virtue", article: 1 }))
+      .mockResolvedValueOnce(solved("THRIFT"))
+      .mockResolvedValue(reply());
+
+    await generateScrambles(DATE);
+
+    expect((await loadScramblePuzzle(DATE)).source).toEqual({
+      title: "Chip plant opens",
+      url: url("paired"),
+    });
+    await cleanAll();
   });
 
   it("stops after repeated failures and leaves the fallbacks in place", async () => {

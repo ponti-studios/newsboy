@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.10
 
-ARG NODE_VERSION=24-bookworm-slim
+ARG NODE_VERSION=26.15.1-bookworm-slim
 
 FROM node:${NODE_VERSION} AS base
 
@@ -8,7 +8,8 @@ WORKDIR /app
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     CI=true
-RUN corepack enable
+# Node 25 and later no longer ship Corepack.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 FROM base AS build
 

@@ -3,7 +3,7 @@ export const DEFAULT_GAME_SLUG = "reality";
 export const GAME_CATALOG = [
   {
     slug: "reality",
-    name: "Reality",
+    name: "Reality TV",
     genre: "celebrity",
     feedUrl: "https://realityblurred.com/realitytv/feed",
     feedLabel: "Reality Blurred",
@@ -12,29 +12,15 @@ export const GAME_CATALOG = [
     slug: "technology",
     name: "Tech News",
     genre: "technology",
-    feedUrl: "https://techcrunch.com/feed/",
-    feedLabel: "TechCrunch",
-  },
-  {
-    slug: "page-six",
-    name: "Page Six",
-    genre: "celebrity",
-    feedUrl: "https://pagesix.com/feed/",
-    feedLabel: "Page Six",
-  },
-  {
-    slug: "tmz",
-    name: "TMZ",
-    genre: "celebrity",
-    feedUrl: "https://www.tmz.com/rss.xml",
-    feedLabel: "TMZ",
+    feedUrl: "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    feedLabel: "BBC Technology",
   },
   {
     slug: "sports",
     name: "Sports News",
     genre: "sports",
-    feedUrl: "https://www.cbssports.com/rss/headlines/",
-    feedLabel: "CBS Sports",
+    feedUrl: "https://feeds.bbci.co.uk/sport/rss.xml",
+    feedLabel: "BBC Sport",
   },
   {
     slug: "politics",
@@ -77,6 +63,12 @@ export const GAME_CATALOG = [
     deferActivationUntilCurrentPuzzle: true,
   },
 ] as const;
+
+/**
+ * Games folded into Reality TV. They no longer get new puzzles, but the ones
+ * already published stay in players' history.
+ */
+export const RETIRED_TOPIC_SLUGS: readonly string[] = ["page-six", "tmz"];
 
 /**
  * One emoji per topic, shared by the share text and the week-streak grid so

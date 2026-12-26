@@ -7,6 +7,7 @@ import { BRAND_NAME } from "../config/brand";
 import { getGameBySlug } from "../lib/data/games.server";
 import { loadGuestPuzzleHistoryPreview, loadPlayerStats } from "../lib/data/history.server";
 import { loadPuzzleForSpecificDate } from "../lib/data/puzzle.server";
+import { RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
 import { isDateKey } from "../lib/puzzle/date";
 import { getGameUser, loginUrl } from "../server/auth";
 
@@ -15,7 +16,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const dateKey = params.dateKey!;
 
   const game = await getGameBySlug(topic);
-  if (!game || !game.active) {
+  if (!game || (!game.active && !RETIRED_TOPIC_SLUGS.includes(topic))) {
     throw new Response("Unknown game", { status: 404 });
   }
   if (!isDateKey(dateKey)) {

@@ -9,7 +9,7 @@
  * remain available to each topic.
  */
 
-import { db, eq, gamesTopics, or } from "~/lib/infrastructure/db";
+import { db, eq, gamesTopics, inArray, or } from "~/lib/infrastructure/db";
 import type { GamesTopic } from "~/lib/infrastructure/db";
 import { Readability } from "@mozilla/readability";
 import { XMLParser } from "fast-xml-parser";
@@ -19,6 +19,7 @@ import { getErrorMessage } from "../errors";
 import { createLogger } from "../logger.server";
 
 import {
+  expirePendingArticles,
   expireStaleArticles,
   claimArticleTextAttempt,
   getArticlesNeedingText,
@@ -33,7 +34,7 @@ import {
   sanitizeFeedText,
 } from "./feed-text";
 import type { ArticleTextFetchResult, FeedItem, IngestSummary } from "./types";
-import { GAME_CATALOG } from "./catalog";
+import { GAME_CATALOG, RETIRED_TOPIC_SLUGS } from "./catalog";
 import { getDateKey } from "../puzzle/date";
 
 const logger = createLogger();
@@ -325,6 +326,11 @@ export async function ingestAllActiveFeeds(): Promise<IngestSummary> {
  * Updating that row in place (slug included) self-heals the drift instead.
  */
 export async function ensureGameCatalog(): Promise<void> {
+  await db
+    .update(gamesTopics)
+    .set({ active: false, activationPending: false })
+    .where(inArray(gamesTopics.slug, [...RETIRED_TOPIC_SLUGS]));
+
   for (const entry of GAME_CATALOG) {
     const existing = await db.query.gamesTopics.findFirst({
       where: or(eq(gamesTopics.slug, entry.slug), eq(gamesTopics.feedUrl, entry.feedUrl)),
@@ -361,5 +367,7 @@ export async function ensureGameCatalog(): Promise<void> {
           .values({ ...setValues, answerLength: 5 })
           .returning({ id: gamesTopics.id });
     if (!feed) throw new Error(`Failed to provision game catalog entry: ${entry.slug}`);
+    // A replaced source shouldn't keep supplying puzzles from its leftovers.
+    if (existing && existing.feedUrl !== entry.feedUrl) await expirePendingArticles(existing.id);
   }
 }

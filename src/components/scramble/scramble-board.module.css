@@ -50,25 +50,6 @@
   gap: var(--spacing);
 }
 
-.iconButton {
-  display: inline-flex;
-  width: 2.75rem;
-  height: 3.25rem;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-card);
-  box-shadow: var(--lift);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.iconButton:disabled {
-  opacity: 0.4;
-}
-
 .status {
   display: flex;
   align-items: center;
@@ -171,9 +152,6 @@
   align-items: center;
   align-content: center;
   min-height: 3.25rem;
-  border-color: color-mix(in srgb, var(--color-feedback-correct-bg) 35%, transparent);
-  background:
-    var(--grain), color-mix(in srgb, var(--color-feedback-correct-bg) 6%, var(--color-surface-card));
 }
 
 .word[data-active="true"]:not([data-correct="true"]),
@@ -408,50 +386,109 @@
   }
 }
 
-.tile {
-  --edge: color-mix(in oklab, var(--color-feedback-present-accent), black 15%);
-  height: 3.25rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--color-surface-navigation), white 20%),
-    var(--color-surface-navigation) 55%,
-    color-mix(in oklab, var(--color-surface-navigation), black 20%)
-  );
-  color: var(--color-navigation);
-  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.5);
+/* An early-80s board: moulded beige letter keys and grey service keys in a
+   dark case. They're physical objects, so they look the same in either theme. */
+.tray {
+  margin-inline: calc(var(--spacing) * -1.5);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #24211d, #39342d);
   box-shadow:
-    var(--catch),
-    0 4px 0 var(--edge),
-    0 7px 8px color-mix(in srgb, var(--shade) 25%, transparent);
+    inset 0 2px 5px rgb(0 0 0 / 0.65),
+    inset 0 -1px 0 rgb(255 255 255 / 0.1),
+    0 1px 0 rgb(255 255 255 / 0.18);
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
+}
+
+/* The four borders are the cap's tapered sides, mitred at the corners and lit
+   from the top left. What's inside them is the dished top, where the legend sits
+   dead centre. */
+.tile,
+.iconButton {
+  --top: #f7f1e0;
+  --left: #d3c9ae;
+  --right: #aca085;
+  --front: #bdb195;
+  --face: #e3dac2;
+  --lit: #ede6d2;
+  --hollow: #d9cfb5;
+  --legend: #35312a;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.875rem;
+  padding: 0;
+  border-style: solid;
+  border-width: 2px 3px 7px;
+  border-color: var(--top) var(--right) var(--front) var(--left);
+  border-radius: 7px;
+  background:
+    var(--grain) padding-box,
+    linear-gradient(100deg, var(--lit), var(--hollow) 30%, var(--face) 65%, var(--lit)) padding-box,
+    var(--face);
+  color: var(--legend);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.75),
+    inset 0 -1px 1px rgb(0 0 0 / 0.12),
+    0 0 0 1px rgb(0 0 0 / 0.5),
+    0 3px 0 0 #100e0b,
+    1px 5px 3px rgb(0 0 0 / 0.55),
+    2px 8px 10px rgb(0 0 0 / 0.3);
   cursor: pointer;
   transition:
-    transform 90ms ease,
-    box-shadow 90ms ease,
+    translate 70ms ease-out,
+    box-shadow 70ms ease-out,
     opacity 150ms ease;
 }
 
-/* Only for a mouse: on touch, hover sticks to the last tile tapped. */
-@media (hover: hover) {
-  .tile:not(:disabled):hover {
-    transform: translateY(-2px);
-  }
+.tile {
+  max-width: 2.625rem;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
-/* As specific as the hover lift above, and later, so a click still presses. */
-.tile:not(:disabled):active {
-  transform: translateY(3px);
+/* Centres the capital itself, not the line it sits on. */
+.legend {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
+
+.iconButton {
+  --top: #b3ada0;
+  --left: #837d72;
+  --right: #5b564d;
+  --front: #68635a;
+  --face: #8a8478;
+  --lit: #979185;
+  --hollow: #807a6f;
+  --legend: #fbf7ea;
+
+  width: 2.5rem;
+  flex: none;
+}
+
+.iconButton:disabled {
+  color: color-mix(in srgb, var(--legend) 40%, transparent);
+  cursor: default;
+}
+
+/* The whole cap travels down into the case. */
+.tile:not(:disabled):active,
+.iconButton:not(:disabled):active {
+  translate: 0 3px;
   box-shadow:
-    var(--catch),
-    0 1px 0 var(--edge);
+    inset 0 1px 1px rgb(255 255 255 / 0.5),
+    0 0 0 1px rgb(0 0 0 / 0.5),
+    0 1px 1px rgb(0 0 0 / 0.5);
 }
 
 .tile[data-used="true"] {
   cursor: default;
-  opacity: 0.12;
+  opacity: 0.2;
   box-shadow: none;
-  transform: none;
+  translate: 0 3px;
 }
 
 /* The pop stays listed so a letter still landing isn't cut off. */
@@ -656,7 +693,7 @@
 
   .tile,
   .iconButton {
-    height: 2.75rem;
+    height: 2.625rem;
   }
 
   .dock {

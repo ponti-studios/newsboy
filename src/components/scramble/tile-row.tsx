@@ -72,7 +72,7 @@ export function Rack({ tiles, used, order, onPick }: RackProps) {
           }}
           key={tile}
         >
-          {tiles[tile]}
+          <span className={styles.legend}>{tiles[tile]}</span>
         </button>
       ))}
     </div>

@@ -408,7 +408,7 @@ export async function generateCandidates(
         getSystemPromptForGame({ systemPromptPath: DEFAULT_GENERATION_PROMPT_PATH })
       }
 
-RETRY: The previous candidate batch had no publishable answer. Discard those answers, re-audit the article's central concept, and return a fresh ranked batch. Every answer must be an exact five-letter common English word whose ordinary meaning directly describes the article.`,
+RETRY: The previous candidate batch had no publishable answer. Discard those answers, re-audit the article's central concept, and return a fresh ranked batch. Every answer must be an exact five-letter common English word whose ordinary meaning names the article's central concept or a concrete thing it turns on.`,
       GAME_ANSWER_LENGTH,
       getSourceDomains(feedItems.map((item) => item.link)),
       options.model,
