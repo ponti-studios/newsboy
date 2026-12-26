@@ -37,8 +37,7 @@ function closeOnNavigate(event: MouseEvent<HTMLElement>) {
 }
 
 /**
- * The phone header: menu icon, logo and game name, with everything else in a drawer behind them.
- * Over Hot Type it's the header at every width.
+ * The header: menu icon, logo and game name, with everything else in a drawer behind them.
  */
 export function MobileMenu({
   games,
@@ -54,11 +53,10 @@ export function MobileMenu({
 
   return (
     <div
+      // Lines up with the board's column on a wide screen.
       className={cn(
         styles.bar,
-        "flex items-center justify-between gap-2",
-        // Lines up with the board's column on a wide screen.
-        bare ? "mx-auto w-full max-w-[30rem]" : "sm:hidden",
+        "mx-auto flex w-full max-w-[30rem] items-center justify-between gap-2",
       )}
       data-bare={bare}
     >
