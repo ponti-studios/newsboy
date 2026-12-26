@@ -7,7 +7,7 @@ import { TopicIcon } from "./topic-icon";
 
 /**
  * Two games, not a flat list: Hot Type stands alone, and the topics are
- * flavours of the daily word game.
+ * flavours of Scoop, the daily word game.
  */
 export function GameList({
   games,
@@ -36,9 +36,12 @@ export function GameList({
         </Link>
       )}
       {topics.length > 0 && (
-        <section className={styles.daily} aria-label="Daily Word">
+        <section className={styles.daily} aria-label="Scoop">
           <p className={styles.dailyHeading}>
-            <span className={styles.name}>Daily Word</span>
+            <span className={`${styles.name} ${styles.logoName}`}>
+              <img src="/topic-icons/scoop.svg" alt="" aria-hidden="true" className="size-7" />
+              Scoop
+            </span>
             <span className={styles.hint}>Pick a topic</span>
           </p>
           <div className={styles.topics}>
