@@ -121,7 +121,7 @@ describe("dated-puzzle route loader", () => {
       { id: "user-1", email: null },
       "reality",
     );
-    expect(loadPlayerStatsMock).toHaveBeenCalledWith("user-1");
+    expect(loadPlayerStatsMock).toHaveBeenCalledWith("user-1", "UTC");
     expect(loadGuestPuzzleHistoryPreviewMock).not.toHaveBeenCalled();
     expect(result).toMatchObject({ puzzle: PUZZLE, signedIn: true, gameSlug: "reality", stats });
   });

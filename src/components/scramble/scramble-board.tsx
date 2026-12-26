@@ -1,4 +1,4 @@
-import { Check, Delete, ExternalLink, Shuffle } from "lucide-react";
+import { Delete, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
@@ -18,8 +18,6 @@ import {
   SCRAMBLES_PER_DAY,
 } from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
-import resultStyles from "../game/game-result.module.css";
-import { NewsCard } from "../game/news-card";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
 
@@ -39,7 +37,13 @@ async function check(body: object): Promise<{ correct: boolean; source?: Scrambl
   return (await response.json()) as { correct: boolean; source?: ScrambleSource };
 }
 
-export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
+export function ScrambleBoard({
+  puzzle,
+  onSolved,
+}: {
+  puzzle: PublicScramblePuzzle;
+  onSolved?: () => void;
+}) {
   const { dateKey, number, id, words, finalLength } = puzzle;
   const [state, setState] = useState<LocalScrambleState>(() => emptyScramble(id, words.length));
   const [isLoaded, setIsLoaded] = useState(false);
@@ -81,7 +85,9 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
-  }, [dateKey, number, id, words, finalLength]);
+    // `words` is left out on purpose: a revalidation hands us a new array for the
+    // same puzzle, and reloading then would wipe a win that couldn't be saved.
+  }, [dateKey, number, id, finalLength]);
 
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, number, state);
@@ -182,6 +188,7 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
       update((prev) => ({ ...prev, solved: true, ...(source ? { source } : {}) }));
       setFresh((prev) => [...prev, FINAL]);
       playCue("win");
+      onSolved?.();
       const theme = getComputedStyle(document.documentElement);
       burstConfetti(
         [
@@ -259,45 +266,13 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const solvedCount = state.correct.filter(Boolean).length + (state.solved ? 1 : 0);
-
   return (
     <main className={styles.shell}>
       {/* The navbar shows the name; this keeps the page's heading for screen readers. */}
       <h1 className={styles.srOnly}>{SCRAMBLE_NAME}</h1>
-      <div className={styles.status}>
-        <div
-          className={styles.progress}
-          role="progressbar"
-          aria-label="Puzzle progress"
-          aria-valuemin={0}
-          aria-valuemax={words.length + 1}
-          aria-valuenow={solvedCount}
-        >
-          {Array.from({ length: words.length + 1 }, (_, i) => (
-            <span data-done={i < solvedCount} key={i} />
-          ))}
-        </div>
-        {/* Also the way past one you're stuck on. */}
-        {number < SCRAMBLES_PER_DAY ? (
-          <Link
-            to={`?n=${number + 1}`}
-            viewTransition
-            className={styles.count}
-            aria-label={`${number} of ${SCRAMBLES_PER_DAY}, skip to the next`}
-          >
-            {number} of {SCRAMBLES_PER_DAY} ›
-          </Link>
-        ) : (
-          <span className={styles.count}>
-            {number} of {SCRAMBLES_PER_DAY}
-          </span>
-        )}
-      </div>
-
-      <p className={styles.clipping}>
+      <p className={styles.clue}>
         <span className={styles.srOnly}>Final clue: </span>
-        <span className={styles.paper}>{puzzle.clue}</span>
+        {puzzle.clue}
       </p>
 
       <ol className={styles.words}>
@@ -340,9 +315,6 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
                 locked={isCorrect}
                 onRemove={(at) => void setWord(index, value.slice(0, at) + value.slice(at + 1))}
               />
-              {isCorrect && (
-                <Check aria-hidden="true" className={styles.check} size={20} strokeWidth={3} />
-              )}
               <span className={styles.srOnly} role="status">
                 {missed === index ? "Not yet" : ""}
               </span>
@@ -396,22 +368,11 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
 
       {/* Only after the win: the headline would give the answer away. */}
       {state.solved && state.source && (
-        <NewsCard
-          compact
-          eyebrow="From the news"
-          headline={state.source.title}
-          aside={
-            <a
-              aria-label="Read the source article"
-              className={resultStyles.resultAction}
-              href={state.source.url}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <ExternalLink aria-hidden="true" size={18} strokeWidth={2.25} />
-            </a>
-          }
-        />
+        <article className={styles.story}>
+          <a href={state.source.url} rel="noopener noreferrer" target="_blank">
+            <h2 className={styles.headline}>{state.source.title}</h2>
+          </a>
+        </article>
       )}
 
       {/* The keyboard: only the letters this row can use, under your thumb. */}
@@ -421,6 +382,19 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
         </p>
         {!state.solved ? (
           <div className={styles.tray} ref={tray}>
+            {/* The final answer has nothing to shuffle; hold the spot so the keys stay put. */}
+            {onFinal ? (
+              <span className={styles.spacer} />
+            ) : (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={`Shuffle ${tiles}`}
+                onClick={() => shuffle(active)}
+              >
+                <Shuffle aria-hidden="true" size={18} />
+              </button>
+            )}
             <Rack
               key={active}
               tiles={tiles}
@@ -441,16 +415,6 @@ export function ScrambleBoard({ puzzle }: { puzzle: PublicScramblePuzzle }) {
             >
               <Delete aria-hidden="true" size={20} />
             </button>
-            {!onFinal && (
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label={`Shuffle ${tiles}`}
-                onClick={() => shuffle(active)}
-              >
-                <Shuffle aria-hidden="true" size={18} />
-              </button>
-            )}
           </div>
         ) : number < SCRAMBLES_PER_DAY ? (
           <Link to={`?n=${number + 1}`} viewTransition className={styles.next}>

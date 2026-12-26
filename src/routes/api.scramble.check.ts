@@ -1,6 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { z } from "zod";
 
+import { recordScrambleGuess } from "../lib/data/player-score.server";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { SCRAMBLES_PER_DAY } from "../lib/scramble/rules";
@@ -11,6 +12,7 @@ import {
   isWordCorrect,
   loadScramblePuzzle,
 } from "../lib/scramble/game.server";
+import { getGameUser } from "../server/auth";
 
 const answer = z.string().max(32);
 const number = z.number().int().min(1).default(1);
@@ -57,5 +59,12 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   const correct = isScrambleSolved(puzzle, data.words, data.finalAnswer);
+  const user = await getGameUser(request);
+  if (user) {
+    // Losing a point of score is better than losing the win.
+    await recordScrambleGuess(user.id, data.dateKey, data.number, correct).catch((error) =>
+      console.error("Couldn't record a Hot Type guess", error),
+    );
+  }
   return Response.json({ correct, ...(correct && puzzle.source ? { source: puzzle.source } : {}) });
 }

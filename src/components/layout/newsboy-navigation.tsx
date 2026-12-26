@@ -6,9 +6,12 @@ import { Link, useLocation, useMatches } from "react-router";
 import { BRAND_NAME } from "~/config/brand";
 import { HowToPlaySheet } from "~/components/game/how-to-play-sheet";
 import { Button } from "~/components/primitives";
+import { cn } from "~/lib/cn";
+import type { PlayerScore } from "~/lib/player/score";
 import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import { GameList } from "./game-list";
 import { MobileMenu } from "./mobile-menu";
+import { ScoreChip } from "./score-chip";
 import { TopicIcon } from "./topic-icon";
 
 const navActionClass =
@@ -24,6 +27,8 @@ export interface NewsboyNavigationProps {
   signedIn: boolean;
   canAccessAdmin: boolean;
   loginUrl: string;
+  /** Signed-in players only. */
+  score?: PlayerScore | null;
 }
 
 export function getCurrentGame(pathname: string, games: readonly NavigationGame[]) {
@@ -36,6 +41,7 @@ export function NewsboyNavigation({
   signedIn,
   canAccessAdmin,
   loginUrl,
+  score,
 }: NewsboyNavigationProps) {
   const location = useLocation();
   const matches = useMatches();
@@ -46,6 +52,7 @@ export function NewsboyNavigation({
   const isHistory = location.pathname === "/history";
   const isAdmin = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
   const hasSelectedGame = currentGame !== null;
+  const isScramble = currentGame?.slug === SCRAMBLE_SLUG;
 
   return (
     <header
@@ -59,10 +66,15 @@ export function NewsboyNavigation({
         signedIn={signedIn}
         canAccessAdmin={canAccessAdmin}
         loginUrl={loginUrl}
+        score={score}
+        bare={isScramble}
       />
       <nav
         aria-label={`${BRAND_NAME} navigation`}
-        className="bg-surface-navigation text-navigation mx-auto hidden sm:flex min-h-14 w-full max-w-5xl items-center gap-1 rounded-full border border-navigation/10 px-2 py-2 shadow-lg sm:w-fit sm:gap-2 sm:px-3 sm:py-2.5"
+        className={cn(
+          "bg-surface-navigation text-navigation mx-auto min-h-14 w-full max-w-5xl items-center gap-1 rounded-full border border-navigation/10 px-2 py-2 shadow-lg sm:w-fit sm:gap-2 sm:px-3 sm:py-2.5 hidden",
+          !isScramble && "sm:flex",
+        )}
       >
         <Link to="/" aria-label={`${BRAND_NAME} home`}>
           <img className="h-6 w-auto sm:h-8" src="/newsboy-logo.png" alt="" />
@@ -84,6 +96,8 @@ export function NewsboyNavigation({
             <span className="hidden sm:inline">{dateKey}</span>
           </time>
         )}
+
+        {score && <ScoreChip score={score} className="ml-auto shrink-0 sm:ml-0" />}
 
         <div className="ml-auto flex items-center gap-2 border-l border-navigation/12 pl-2 sm:ml-auto">
           <HowToPlaySheet isScramble={currentGame?.slug === SCRAMBLE_SLUG} />

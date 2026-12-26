@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import { Link } from "react-router";
 
 import { BRAND_NAME } from "~/config/brand";
+import { cn } from "~/lib/cn";
 import { HowToPlaySheet } from "~/components/game/how-to-play-sheet";
 import { GameList } from "~/components/layout/game-list";
 import {
@@ -15,6 +16,8 @@ import {
 import { SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import styles from "./mobile-menu.module.css";
 import type { NavigationGame } from "./newsboy-navigation";
+import { ScoreChip } from "./score-chip";
+import type { PlayerScore } from "~/lib/player/score";
 
 interface MobileMenuProps {
   games: NavigationGame[];
@@ -23,6 +26,9 @@ interface MobileMenuProps {
   signedIn: boolean;
   canAccessAdmin: boolean;
   loginUrl: string;
+  score?: PlayerScore | null;
+  /** Over Hot Type the header drops its logo and pills. */
+  bare?: boolean;
 }
 
 /** Following a link leaves the menu; opening another sheet from it does not. */
@@ -30,7 +36,10 @@ function closeOnNavigate(event: MouseEvent<HTMLElement>) {
   if ((event.target as Element).closest("a")) event.currentTarget.closest("dialog")?.close();
 }
 
-/** The phone header: menu icon, logo and game name, with everything else in a drawer behind them. */
+/**
+ * The phone header: menu icon, logo and game name, with everything else in a drawer behind them.
+ * Over Hot Type it's the header at every width.
+ */
 export function MobileMenu({
   games,
   currentSlug,
@@ -38,18 +47,28 @@ export function MobileMenu({
   signedIn,
   canAccessAdmin,
   loginUrl,
+  score,
+  bare = false,
 }: MobileMenuProps) {
   const currentName = games.find((game) => game.slug === currentSlug)?.name;
 
   return (
-    <div className="sm:hidden">
+    <div
+      className={cn(
+        styles.bar,
+        "flex items-center justify-between gap-2",
+        // Lines up with the board's column on a wide screen.
+        bare ? "mx-auto w-full max-w-[30rem]" : "sm:hidden",
+      )}
+      data-bare={bare}
+    >
       <Sheet>
         <SheetTrigger
           className={styles.trigger}
           aria-label={`Open ${BRAND_NAME} menu${currentName ? `, playing ${currentName}` : ""}`}
         >
           <Menu aria-hidden="true" className={styles.menuIcon} size={20} />
-          <img className="h-6 w-auto" src="/newsboy-logo.png" alt="" />
+          {!bare && <img className="h-6 w-auto" src="/newsboy-logo.png" alt="" />}
           {currentName && <span className={styles.gameName}>{currentName}</span>}
         </SheetTrigger>
         <SheetContent className={styles.drawer}>
@@ -95,6 +114,7 @@ export function MobileMenu({
           </nav>
         </SheetContent>
       </Sheet>
+      {score && <ScoreChip score={score} className={styles.score} />}
     </div>
   );
 }

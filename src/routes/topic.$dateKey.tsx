@@ -11,6 +11,8 @@ import { RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
 import { isDateKey } from "../lib/puzzle/date";
 import { getGameUser, loginUrl } from "../server/auth";
 
+import { resolveTimeZone } from "../lib/puzzle/timezone";
+
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const topic = params.topic!;
   const dateKey = params.dateKey!;
@@ -27,7 +29,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const [envelope, guestPreview, stats] = await Promise.all([
     loadPuzzleForSpecificDate(dateKey, user, topic),
     user ? Promise.resolve([]) : loadGuestPuzzleHistoryPreview(),
-    user ? loadPlayerStats(user.id) : Promise.resolve(null),
+    user
+      ? loadPlayerStats(user.id, resolveTimeZone(request.headers.get("Cookie")))
+      : Promise.resolve(null),
   ]);
   if (!envelope) {
     throw new Response(`No ${BRAND_NAME} puzzle found for that date`, { status: 404 });

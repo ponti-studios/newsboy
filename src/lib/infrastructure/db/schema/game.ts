@@ -415,3 +415,28 @@ export const scramblePuzzles = labs.table(
     uniqueIndex("games_scramble_puzzles_date_number_idx").on(table.dateUtc, table.number),
   ],
 );
+
+// ── games_scramble_attempts ───────────────────────────────────────────────
+// A signed-in player's go at one Hot Type: enough to score it and to keep a streak.
+
+export const scrambleAttempts = labs.table(
+  "games_scramble_attempts",
+  {
+    id: serial("id").primaryKey(),
+    hominemUserId: text("hominem_user_id").notNull(),
+    /** The puzzle's date, not the day it was played. */
+    dateUtc: date("date_utc").notNull(),
+    number: integer("number").notNull(),
+    /** Wrong full guesses before the solve. */
+    misses: integer("misses").notNull().default(0),
+    solvedAt: timestamp("solved_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("games_scramble_attempts_user_date_number_idx").on(
+      table.hominemUserId,
+      table.dateUtc,
+      table.number,
+    ),
+  ],
+);

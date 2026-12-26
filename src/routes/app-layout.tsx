@@ -4,6 +4,8 @@ import { NewsboyNavigation } from "~/components/layout/newsboy-navigation";
 import { ErrorPage } from "~/components/pages/error-page";
 import { canAccessGameAdmin } from "~/lib/admin/auth";
 import { getActiveGames } from "~/lib/data/games.server";
+import { loadPlayerScore } from "~/lib/data/player-score.server";
+import { resolveTimeZone } from "~/lib/puzzle/timezone";
 import { getGameUser, loginUrl } from "~/server/auth";
 
 import type { Route } from "./+types/app-layout";
@@ -14,7 +16,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     getActiveGames().catch(() => []),
   ]);
 
+  const score = user
+    ? await loadPlayerScore(user.id, resolveTimeZone(request.headers.get("Cookie"))).catch(
+        () => null,
+      )
+    : null;
+
   return {
+    score,
     games: games.map(({ slug, name }) => ({ slug, name })),
     signedIn: user !== null,
     canAccessAdmin: canAccessGameAdmin(user),

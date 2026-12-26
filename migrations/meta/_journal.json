@@ -218,6 +218,13 @@
       "when": 1798128360226,
       "tag": "0030_scramble_daily_set",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798286637083,
+      "tag": "0031_scramble_attempts",
+      "breakpoints": true
     }
   ]
 }

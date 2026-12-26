@@ -1,3 +1,4 @@
+import type { PlayerScore } from "../player/score";
 import { addDaysToDateKey, daysBetweenDateKeys, getDateKey } from "../puzzle/date";
 import { MAX_GUESSES } from "../puzzle/rules";
 import {
@@ -9,6 +10,7 @@ import {
 import type { GameGuess, GameStatus, PuzzleAnswerType } from "../puzzle/types";
 import { listAttemptsForUserInRange, loadAllAttemptsForUser } from "./attempts.server";
 import { getActiveGames, getGamesWithHistory } from "./games.server";
+import { loadPlayerScore } from "./player-score.server";
 import {
   getEarliestPuzzleDateKeyAcrossTopics,
   getExistingPuzzlesAcrossTopics,
@@ -30,11 +32,22 @@ const WEEK_DAYS = 7;
  * `loadPuzzleHistory` also computes — used by the post-game stats sheet,
  * which only needs the numbers.
  */
-export async function loadPlayerStats(userId: string): Promise<PuzzleHistoryStats> {
+export async function loadPlayerStats(
+  userId: string,
+  timeZone: string,
+): Promise<PuzzleHistoryStats> {
   const games = await getGamesWithHistory();
   const gameIds = games.map((game) => game.id);
   const allAttempts = await loadAllAttemptsForUser(userId, gameIds);
-  return computeHistoryStats(allAttempts);
+  return withSharedStreak(
+    computeHistoryStats(allAttempts),
+    await loadPlayerScore(userId, timeZone),
+  );
+}
+
+/** Signed-in streaks count every game, so they replace the Scoop-only ones. */
+function withSharedStreak(stats: PuzzleHistoryStats, score: PlayerScore): PuzzleHistoryStats {
+  return { ...stats, currentStreak: score.streak, maxStreak: score.bestStreak };
 }
 
 /** Public, spoiler-free puzzle inventory shown to signed-out History visitors. */
@@ -109,7 +122,7 @@ export interface PuzzleHistoryPage {
  */
 export async function loadPuzzleHistory(
   userId: string,
-  { page }: { page: number },
+  { page, timeZone }: { page: number; timeZone: string },
 ): Promise<PuzzleHistoryPage> {
   const [games, historyGames] = await Promise.all([getActiveGames(), getGamesWithHistory()]);
   const gameIds = games.map((game) => game.id);
@@ -129,7 +142,10 @@ export async function loadPuzzleHistory(
     getExistingPuzzlesAcrossTopics(gameIds, weekStartKey, weekEndKey),
   ]);
 
-  const stats = computeHistoryStats(allAttempts);
+  const stats = withSharedStreak(
+    computeHistoryStats(allAttempts),
+    await loadPlayerScore(userId, timeZone),
+  );
 
   const weekGrid = buildWeekGrid(
     games.map((game) => ({ id: game.id, slug: game.slug, name: game.name })),
