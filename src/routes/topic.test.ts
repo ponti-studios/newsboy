@@ -94,7 +94,7 @@ describe("today route loader", () => {
       { id: "user-1", email: null },
       "reality",
     );
-    expect(loadPlayerStatsMock).toHaveBeenCalledWith("user-1");
+    expect(loadPlayerStatsMock).toHaveBeenCalledWith("user-1", "America/New_York");
     expect(result).toMatchObject({
       puzzle: PUZZLE,
       attempt: { guesses: [], status: "playing" },

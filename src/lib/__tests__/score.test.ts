@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+
+import { computePlayerScore, scoopPoints, scramblePoints, type Solve } from "../player/score";
+
+const now = new Date("2026-03-10T12:00:00Z");
+const solve = (day: string, points = 100, kind: Solve["kind"] = "scoop"): Solve => ({
+  kind,
+  points,
+  at: new Date(`${day}T12:00:00Z`),
+});
+
+describe("points", () => {
+  it("rewards fewer guesses and fewer misses", () => {
+    expect([scoopPoints(1), scoopPoints(6)]).toEqual([150, 100]);
+    expect([scramblePoints(0), scramblePoints(1), scramblePoints(9)]).toEqual([150, 125, 75]);
+  });
+});
+
+describe("computePlayerScore", () => {
+  it("starts at nothing", () => {
+    expect(computePlayerScore([], "UTC", now)).toEqual({
+      streak: 0,
+      bestStreak: 0,
+      todayPoints: 0,
+      solvedToday: false,
+      goldToday: false,
+    });
+  });
+
+  it("keeps yesterday's streak alive until today is over", () => {
+    const solves = [solve("2026-03-08"), solve("2026-03-09")];
+    expect(computePlayerScore(solves, "UTC", now).streak).toBe(2);
+  });
+
+  it("drops the streak after a missed day but remembers the best", () => {
+    const solves = [solve("2026-03-06"), solve("2026-03-07"), solve("2026-03-08")];
+    expect(computePlayerScore(solves, "UTC", now)).toMatchObject({ streak: 0, bestStreak: 3 });
+  });
+
+  it("counts only the best five of today", () => {
+    const solves = [150, 140, 130, 120, 110, 100].map((points) => solve("2026-03-10", points));
+    expect(computePlayerScore(solves, "UTC", now).todayPoints).toBe(650);
+  });
+
+  it("calls it gold with both kinds in a day", () => {
+    const solves = [solve("2026-03-10"), solve("2026-03-10", 150, "scramble")];
+    expect(computePlayerScore(solves, "UTC", now).goldToday).toBe(true);
+  });
+
+  it("cuts days at the player's midnight", () => {
+    const late = { kind: "scoop" as const, points: 100, at: new Date("2026-03-10T02:00:00Z") };
+    expect(computePlayerScore([late], "America/Los_Angeles", now).solvedToday).toBe(false);
+  });
+});

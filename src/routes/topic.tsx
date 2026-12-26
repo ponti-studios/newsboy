@@ -23,7 +23,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
   const [envelope, stats] = await Promise.all([
     loadActivePublicPuzzleWithAttempt(new Date(), timeZone, user, topic),
-    user ? loadPlayerStats(user.id) : Promise.resolve(null),
+    user ? loadPlayerStats(user.id, timeZone) : Promise.resolve(null),
   ]);
 
   if (!envelope) {

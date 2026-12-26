@@ -2,6 +2,7 @@ import { useLoaderData, useSearchParams, type LoaderFunctionArgs } from "react-r
 
 import { HistoryGuestView, HistoryPageView } from "../components/pages/history-page";
 import { loadGuestPuzzleHistoryPreview, loadPuzzleHistory } from "../lib/data/history.server";
+import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { getGameUser, loginUrl } from "../server/auth";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -17,7 +18,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const pageParam = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
   const page = Number.isFinite(pageParam) && pageParam >= 1 ? pageParam : 1;
 
-  const history = await loadPuzzleHistory(user.id, { page });
+  const history = await loadPuzzleHistory(user.id, {
+    page,
+    timeZone: resolveTimeZone(request.headers.get("Cookie")),
+  });
 
   return { signedIn: true as const, loginUrl: login, history };
 }

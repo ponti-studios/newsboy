@@ -79,7 +79,7 @@ describe("history route loader", () => {
       context: {} as never,
     } as never);
 
-    expect(loadPuzzleHistoryMock).toHaveBeenCalledWith("user-1", { page: 2 });
+    expect(loadPuzzleHistoryMock).toHaveBeenCalledWith("user-1", { page: 2, timeZone: "UTC" });
     expect(result).toMatchObject({ signedIn: true });
   });
 
@@ -111,6 +111,6 @@ describe("history route loader", () => {
       context: {} as never,
     } as never);
 
-    expect(loadPuzzleHistoryMock).toHaveBeenCalledWith("user-1", { page: 1 });
+    expect(loadPuzzleHistoryMock).toHaveBeenCalledWith("user-1", { page: 1, timeZone: "UTC" });
   });
 });

@@ -56,6 +56,7 @@ describe("app layout loader", () => {
         { slug: "reality", name: "Reality" },
       ],
       signedIn: false,
+      score: null,
       canAccessAdmin: false,
       loginUrl: "https://api.ponti.io/login?next=https://newsboy.ponti.io/history",
     });

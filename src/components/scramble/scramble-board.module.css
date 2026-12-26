@@ -1,18 +1,11 @@
 .shell {
-  /* One light, from above. Raised things catch it on top and drop a warm
-     shadow; wells sit in shade. */
+  /* One light, from above, for the raised things. */
   --shade: #2a1c08;
   --catch: inset 0 1px 0 rgb(255 255 255 / 0.22);
   --lift:
     0 1px 1px color-mix(in srgb, var(--shade) 14%, transparent),
     0 3px 6px color-mix(in srgb, var(--shade) 8%, transparent),
     0 8px 16px color-mix(in srgb, var(--shade) 6%, transparent);
-  --lift-high:
-    0 2px 3px color-mix(in srgb, var(--shade) 14%, transparent),
-    0 8px 14px color-mix(in srgb, var(--shade) 10%, transparent),
-    0 20px 36px color-mix(in srgb, var(--shade) 14%, transparent);
-  --well: inset 0 2px 4px color-mix(in srgb, var(--shade) 16%, transparent);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   container-type: inline-size;
   margin: 0 auto;
@@ -50,24 +43,6 @@
   gap: var(--spacing);
 }
 
-.status {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 3);
-}
-
-/* Tall enough to tap, without making the row any taller. */
-.count {
-  margin: calc(var(--spacing) * -3) 0;
-  padding: calc(var(--spacing) * 3) 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
 .next {
   display: flex;
   min-height: 3rem;
@@ -99,26 +74,6 @@
   color: var(--text-secondary);
 }
 
-.progress {
-  flex: 1;
-  display: flex;
-  gap: var(--spacing);
-}
-
-.progress span {
-  height: 6px;
-  flex: 1;
-  border-radius: 3px;
-  background: var(--color-border-subtle);
-  box-shadow: var(--well);
-  transition: background-color 300ms ease;
-}
-
-.progress span[data-done="true"] {
-  background: var(--color-feedback-correct-bg);
-  box-shadow: var(--catch);
-}
-
 .words {
   display: flex;
   flex-direction: column;
@@ -131,15 +86,12 @@
 .word,
 .final {
   position: relative;
-  border: 2px solid var(--color-border-subtle);
+  border: 2px solid transparent;
   border-radius: var(--game-radius);
-  background: var(--grain), var(--color-surface-card);
-  box-shadow: var(--lift);
-  padding: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 1.5);
   transition:
     border-color 300ms ease,
-    box-shadow 200ms ease,
-    transform 200ms var(--game-ease-out);
+    background-color 200ms ease;
 }
 
 /* The unfinished row is the finished one waiting for ink: the same letters in
@@ -148,17 +100,17 @@
   display: grid;
   isolation: isolate;
   overflow: hidden;
-  grid-template-columns: repeat(var(--letters), minmax(0, 1fr)) 2.75rem;
+  grid-template-columns: repeat(var(--letters), minmax(0, 3rem));
+  justify-content: center;
   align-items: center;
   align-content: center;
   min-height: 3.25rem;
 }
 
+/* The one row you're on gets a wash; nothing else needs a box. */
 .word[data-active="true"]:not([data-correct="true"]),
 .final[data-active="true"]:not([data-locked="true"]) {
-  border-color: var(--text-primary);
-  box-shadow: var(--lift-high);
-  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
 }
 
 /* The whole row is the button that hands it the tray. */
@@ -181,39 +133,12 @@
   cursor: default;
 }
 
-/* The ink. It and the lettering turn together, so nothing is ever white on
-   white. */
-.word::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--color-feedback-correct-bg), white 10%),
-    var(--color-feedback-correct-bg) 60%
-  );
-  opacity: 0;
-}
-
-.word[data-correct="true"]::before {
-  opacity: 1;
-}
-
-/* Solving, in order: the last letter lands, the card inks, the letters hop
-   left to right, the tick draws. */
+/* Solving, in order: the last letter lands, the row turns pink, the letters hop
+   left to right. */
 .word[data-fresh="true"] {
   --land: 240ms;
 
-  transition:
-    color 300ms ease var(--land),
-    border-color 300ms ease var(--land),
-    box-shadow 300ms ease var(--land),
-    transform 200ms var(--game-ease-out);
-}
-
-.word[data-fresh="true"]::before {
-  transition: opacity 300ms ease var(--land);
+  transition: color 300ms ease var(--land);
 }
 
 .word[data-fresh="true"] .slot {
@@ -234,7 +159,7 @@
   pointer-events: none;
 }
 
-/* No boxes: a rule to write on, or a ring where the letter gets carried down. */
+/* No boxes: a rule to write on, gold where the letter gets carried down. */
 :is(.word, .final) .slot {
   position: relative;
   width: 1.75rem;
@@ -255,20 +180,11 @@
 }
 
 .word .slot[data-marked="true"] {
-  border: 2px dashed var(--color-feedback-present-accent);
-  border-radius: 50%;
+  border-bottom: 3px solid var(--color-feedback-present-accent);
 }
 
-.word .slot[data-filled="true"] {
-  border-style: solid;
-}
-
-.word[data-correct="true"] .slot {
+.word[data-correct="true"] .slot:not([data-marked="true"]) {
   border-color: transparent;
-}
-
-.word[data-correct="true"] .slot[data-marked="true"] {
-  border-color: currentcolor;
 }
 
 /* A fingertip is wider than a letter. */
@@ -278,22 +194,8 @@
   inset: -0.5rem -0.35rem;
 }
 
-.check {
-  grid-column: -2;
-  grid-row: 1;
-  justify-self: end;
-  margin-right: 0.75rem;
-}
-
-.word[data-fresh="true"] .check path {
-  stroke-dasharray: 24;
-  animation: scramble-tick 300ms var(--game-ease-out) 850ms both;
-}
-
 .word[data-correct="true"] {
-  border-color: var(--color-feedback-correct-accent);
-  box-shadow: var(--catch), var(--lift);
-  color: var(--color-feedback-correct-text);
+  color: var(--color-feedback-correct-bg);
 }
 
 .word[data-missed="true"][data-missed],
@@ -347,13 +249,6 @@
   box-shadow: var(--well);
 }
 
-.slot[data-marked="true"] {
-  /* Stays a circle where the row has room to stretch it. */
-  max-width: 2.25rem;
-  border-color: var(--color-feedback-present-accent);
-  border-radius: 50%;
-}
-
 /* A disabled button swallows taps; let them reach the row, which takes the tray. */
 .slot:disabled {
   pointer-events: none;
@@ -386,66 +281,28 @@
   }
 }
 
-/* An early-80s board: moulded beige letter keys and grey service keys in a
-   dark case. They're physical objects, so they look the same in either theme. */
-.tray {
-  margin-inline: calc(var(--spacing) * -1.5);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, #24211d, #39342d);
-  box-shadow:
-    inset 0 2px 5px rgb(0 0 0 / 0.65),
-    inset 0 -1px 0 rgb(255 255 255 / 0.1),
-    0 1px 0 rgb(255 255 255 / 0.18);
-  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
-}
-
-/* The four borders are the cap's tapered sides, mitred at the corners and lit
-   from the top left. What's inside them is the dished top, where the legend sits
-   dead centre. */
+/* Flat keys: the letters are the only thing to look at. */
 .tile,
 .iconButton {
-  --top: #f7f1e0;
-  --left: #d3c9ae;
-  --right: #aca085;
-  --front: #bdb195;
-  --face: #e3dac2;
-  --lit: #ede6d2;
-  --hollow: #d9cfb5;
-  --legend: #35312a;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.875rem;
+  height: 3rem;
   padding: 0;
-  border-style: solid;
-  border-width: 2px 3px 7px;
-  border-color: var(--top) var(--right) var(--front) var(--left);
-  border-radius: 7px;
-  background:
-    var(--grain) padding-box,
-    linear-gradient(100deg, var(--lit), var(--hollow) 30%, var(--face) 65%, var(--lit)) padding-box,
-    var(--face);
-  color: var(--legend);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.75),
-    inset 0 -1px 1px rgb(0 0 0 / 0.12),
-    0 0 0 1px rgb(0 0 0 / 0.5),
-    0 3px 0 0 #100e0b,
-    1px 5px 3px rgb(0 0 0 / 0.55),
-    2px 8px 10px rgb(0 0 0 / 0.3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  color: var(--text-primary);
   cursor: pointer;
   transition:
-    translate 70ms ease-out,
-    box-shadow 70ms ease-out,
+    scale 70ms ease-out,
     opacity 150ms ease;
 }
 
 .tile {
-  max-width: 2.625rem;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  max-width: 3rem;
   font-size: 1.2rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -456,39 +313,45 @@
 }
 
 .iconButton {
-  --top: #b3ada0;
-  --left: #837d72;
-  --right: #5b564d;
-  --front: #68635a;
-  --face: #8a8478;
-  --lit: #979185;
-  --hollow: #807a6f;
-  --legend: #fbf7ea;
-
   width: 2.5rem;
   flex: none;
+  background: transparent;
+  color: var(--text-secondary);
 }
 
 .iconButton:disabled {
-  color: color-mix(in srgb, var(--legend) 40%, transparent);
+  opacity: 0.4;
   cursor: default;
 }
 
-/* The whole cap travels down into the case. */
 .tile:not(:disabled):active,
 .iconButton:not(:disabled):active {
-  translate: 0 3px;
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.5),
-    0 0 0 1px rgb(0 0 0 / 0.5),
-    0 1px 1px rgb(0 0 0 / 0.5);
+  scale: 0.92;
 }
 
 .tile[data-used="true"] {
   cursor: default;
-  opacity: 0.2;
-  box-shadow: none;
-  translate: 0 3px;
+  opacity: 0.25;
+}
+
+/* Shuffle, letters, delete: one group in the middle. */
+.tray {
+  justify-content: center;
+}
+
+.tray .rack {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.tray .tile {
+  flex: 0 1 3rem;
+  width: 3rem;
+}
+
+.spacer {
+  width: 2.5rem;
+  flex: none;
 }
 
 /* The pop stays listed so a letter still landing isn't cut off. */
@@ -510,59 +373,38 @@
   opacity: 0.45;
 }
 
-/* The final clue, torn out of the paper. The shadow sits out here because the
-   tear is a mask, and a mask would cut it off. */
-.clipping {
-  margin: 0 var(--spacing);
-  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--shade) 22%, transparent))
-    drop-shadow(0 6px 10px color-mix(in srgb, var(--shade) 14%, transparent));
-  rotate: -0.6deg;
-}
-
-.paper {
-  --tear-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 8'%3E%3Cpath d='M0 8 L0 2.4 L4 4.4 L7 3.7 L13 0.8 L19 0.7 L24 0.9 L28 3.0 L36 1.2 L40 4.3 L49 4.0 L54 6.4 L57 5.7 L62 1.4 L66 2.4 L74 1.6 L80 4.3 L85 3.8 L89 0.9 L93 4.6 L99 2.4 L105 3.2 L110 5.3 L117 2.0 L124 3.7 L132 4.9 L137 6.4 L140 3.0 L148 1.4 L154 0.7 L161 5.1 L167 5.8 L172 4.7 L179 4.0 L184 5.5 L193 3.3 L200 0.9 L207 4.4 L216 5.4 L221 2.8 L228 0.6 L234 1.5 L237 0.9 L240 2.4 L240 8Z'/%3E%3C/svg%3E");
-  --tear-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 8'%3E%3Cpath d='M0 0 L0 2.0 L9 2.1 L12 3.9 L18 4.3 L22 6.3 L27 6.2 L33 7.4 L36 3.2 L42 4.4 L49 5.3 L53 2.8 L59 3.6 L66 1.7 L71 2.9 L76 4.1 L83 5.6 L87 4.7 L94 4.0 L100 3.6 L104 6.4 L109 2.6 L113 6.8 L117 7.3 L121 4.1 L129 5.5 L134 5.8 L139 2.8 L146 5.9 L149 2.8 L156 2.5 L161 4.2 L169 3.9 L178 6.5 L187 7.2 L192 7.4 L200 3.4 L209 2.7 L218 4.3 L227 3.0 L232 1.7 L237 6.3 L240 2.0 L240 0Z'/%3E%3C/svg%3E");
-
-  display: flow-root;
-  /* Halftone dots fading in from a corner, over the grain. */
-  background:
-    linear-gradient(225deg, transparent 30%, var(--color-surface-card) 62%),
-    radial-gradient(
-        circle,
-        color-mix(in srgb, var(--text-primary) 22%, transparent) 1px,
-        transparent 1.5px
-      )
-      0 0 / 6px 6px,
-    var(--grain),
-    var(--color-surface-card);
-  padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 4);
+.clue {
+  margin: calc(var(--spacing) * 4) var(--spacing) calc(var(--spacing) * 3);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.05rem, 5.4cqi, 1.35rem);
-  font-weight: 700;
-  line-height: 1.3;
-  text-wrap: pretty;
-  mask:
-    var(--tear-top) top / 240px 8px repeat-x,
-    linear-gradient(#000 0 0) center / 100% calc(100% - 15px) no-repeat,
-    var(--tear-bottom) bottom / 240px 8px repeat-x;
+  font-size: clamp(1.15rem, 5.8cqi, 1.45rem);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
 }
 
-/* A two-line drop cap; where initial-letter is missing, a float stands in. */
-.paper::first-letter {
-  float: left;
-  margin-right: 0.12em;
-  color: var(--color-feedback-present-accent);
-  font-size: 2.55em;
-  line-height: 0.9;
+/* The story, set like an article in a news app at night. Dark in both themes. */
+.story {
+  --ink: #f2efe6;
 
-  @supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
-    float: none;
-    margin-right: 0.15em;
-    font-size: inherit;
-    line-height: inherit;
-    -webkit-initial-letter: 2;
-    initial-letter: 2;
-  }
+  border-top: 3px double color-mix(in srgb, var(--ink) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: #121210;
+  color: var(--ink);
+  padding: calc(var(--spacing) * 4);
+}
+
+.headline {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.15rem, 5.6cqi, 1.4rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.story a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .extracted {
@@ -571,6 +413,11 @@
   gap: clamp(4px, 2vw, 10px);
   font-size: 1.25rem;
   font-weight: 900;
+}
+
+/* Blank until a letter has been carried down. */
+.extracted span[data-filled="false"] {
+  visibility: hidden;
 }
 
 .extracted span {
@@ -634,12 +481,6 @@
   }
 }
 
-@keyframes scramble-tick {
-  from {
-    stroke-dashoffset: 24;
-  }
-}
-
 @keyframes scramble-nope {
   25% {
     transform: translateX(-4px);
@@ -686,8 +527,8 @@
     padding-block: var(--spacing);
   }
 
-  .paper {
-    padding-block: calc(var(--spacing) * 2.5);
+  .clue {
+    margin-block: 0;
     font-size: 1rem;
   }
 

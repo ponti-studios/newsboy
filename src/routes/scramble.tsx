@@ -44,5 +44,12 @@ export default function ScrambleRoute() {
     if (number > 1) void navigate(`?n=${number}`, { replace: true });
   }, [navigate, params, puzzle.dateKey]);
 
-  return <ScrambleBoard key={`${puzzle.dateKey}:${puzzle.number}:${puzzle.id}`} puzzle={puzzle} />;
+  return (
+    <ScrambleBoard
+      key={`${puzzle.dateKey}:${puzzle.number}:${puzzle.id}`}
+      puzzle={puzzle}
+      // Picks up the new streak and score in the header.
+      onSolved={() => void revalidator.revalidate()}
+    />
+  );
 }
