@@ -85,7 +85,9 @@ export function ScrambleBoard({
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
     setIsLoaded(true);
-  }, [dateKey, number, id, words, finalLength]);
+    // `words` is left out on purpose: a revalidation hands us a new array for the
+    // same puzzle, and reloading then would wipe a win that couldn't be saved.
+  }, [dateKey, number, id, finalLength]);
 
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, number, state);
