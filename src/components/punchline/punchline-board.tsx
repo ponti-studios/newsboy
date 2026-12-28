@@ -221,9 +221,11 @@ export function PunchlineBoard({
               aria-label={`Code letter ${code} is ${plain}`}
               onClick={() => setCursor(chars.indexOf(code))}
             >
-              <span>{code}</span>
-              <span aria-hidden="true">–</span>
-              <strong>{plain}</strong>
+              <span className={styles.pair}>
+                <span>{code}</span>
+                <span aria-hidden="true">—</span>
+                <strong>{plain}</strong>
+              </span>
             </button>
           </li>
         ))}
