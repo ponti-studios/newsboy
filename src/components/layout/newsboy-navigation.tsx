@@ -1,6 +1,7 @@
 import { useLocation, useMatches } from "react-router";
 
 import type { PlayerScore } from "~/lib/player/score";
+import { PUNCHLINE_NAME, PUNCHLINE_SLUG } from "~/lib/punchline/rules";
 import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import { MobileMenu } from "./mobile-menu";
 
@@ -32,10 +33,13 @@ export function NewsboyNavigation({
 }: NewsboyNavigationProps) {
   const location = useLocation();
   const matches = useMatches();
-  const games = [{ slug: SCRAMBLE_SLUG, name: SCRAMBLE_NAME }, ...topicGames];
+  const games = [
+    { slug: SCRAMBLE_SLUG, name: SCRAMBLE_NAME },
+    { slug: PUNCHLINE_SLUG, name: PUNCHLINE_NAME },
+    ...topicGames,
+  ];
   const currentGame = getCurrentGame(location.pathname, games);
   const dateKey = matches.map(({ loaderData }) => puzzleDateKey(loaderData)).find(Boolean);
-  const isScramble = currentGame?.slug === SCRAMBLE_SLUG;
 
   return (
     <header
@@ -50,7 +54,6 @@ export function NewsboyNavigation({
         canAccessAdmin={canAccessAdmin}
         loginUrl={loginUrl}
         score={score}
-        bare={isScramble}
       />
     </header>
   );

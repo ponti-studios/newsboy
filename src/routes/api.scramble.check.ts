@@ -60,9 +60,9 @@ export async function action({ request }: ActionFunctionArgs) {
 
   const correct = isScrambleSolved(puzzle, data.words, data.finalAnswer);
   const user = await getGameUser(request);
-  if (user) {
+  if (user && puzzle.rowId !== null) {
     // Losing a point of score is better than losing the win.
-    await recordScrambleGuess(user.id, data.dateKey, data.number, correct).catch((error) =>
+    await recordScrambleGuess(user.id, puzzle.rowId, correct).catch((error) =>
       console.error("Couldn't record a Hot Type guess", error),
     );
   }

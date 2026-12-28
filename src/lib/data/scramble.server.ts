@@ -1,65 +1,95 @@
-import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db } from "../infrastructure/db";
-import { articles, gamesPuzzles, gamesTopics, scramblePuzzles } from "../infrastructure/db/schema";
+import {
+  articles,
+  gamesPuzzles,
+  gamesTopics,
+  puzzleAttempts,
+  wordPuzzles,
+} from "../infrastructure/db/schema";
 import { SCRAMBLES_PER_DAY } from "../scramble/rules";
+import type { ScramblePuzzle } from "../scramble/types";
 
-export async function findScramble(dateKey: string, number: number) {
-  const [row] = await db
-    .select()
-    .from(scramblePuzzles)
-    .where(and(eq(scramblePuzzles.dateUtc, dateKey), eq(scramblePuzzles.number, number)))
-    .limit(1);
-  return row ?? null;
+const isScramble = eq(wordPuzzles.game, "scramble");
+/** Written by a model. A saved backup doesn't count until someone has played it. */
+const isGenerated = isNotNull(wordPuzzles.model);
+const played = sql`exists (select 1 from ${puzzleAttempts} where ${puzzleAttempts.puzzleId} = ${wordPuzzles.id})`;
+
+function toRow(row: typeof wordPuzzles.$inferSelect) {
+  const content = row.content as Partial<ScramblePuzzle> | null;
+  return {
+    dateUtc: row.dateUtc,
+    number: row.number,
+    costUsd: row.costUsd,
+    clue: content?.clue ?? "",
+    finalAnswer: content?.finalAnswer ?? "",
+    words: content?.words ?? [],
+    sourceUrl: content?.source?.url ?? "",
+    sourceTitle: content?.source?.title ?? "",
+  };
 }
 
 /** How many of each date's numbers are filled, for dates that have any. */
 export async function countScramblesByDate(fromKey: string, toKey: string) {
   const rows = await db
-    .select({ dateUtc: scramblePuzzles.dateUtc, total: count() })
-    .from(scramblePuzzles)
+    .select({ dateUtc: wordPuzzles.dateUtc, total: count() })
+    .from(wordPuzzles)
     .where(
       and(
-        gte(scramblePuzzles.dateUtc, fromKey),
-        lte(scramblePuzzles.dateUtc, toKey),
-        lte(scramblePuzzles.number, SCRAMBLES_PER_DAY),
+        isScramble,
+        isGenerated,
+        gte(wordPuzzles.dateUtc, fromKey),
+        lte(wordPuzzles.dateUtc, toKey),
+        lte(wordPuzzles.number, SCRAMBLES_PER_DAY),
       ),
     )
-    .groupBy(scramblePuzzles.dateUtc);
+    .groupBy(wordPuzzles.dateUtc);
   return Object.fromEntries(rows.map((row) => [row.dateUtc, row.total]));
 }
 
 export async function listScramblesForDate(dateKey: string) {
-  return db
+  const rows = await db
     .select()
-    .from(scramblePuzzles)
-    .where(eq(scramblePuzzles.dateUtc, dateKey))
-    .orderBy(asc(scramblePuzzles.number));
+    .from(wordPuzzles)
+    .where(and(isScramble, isGenerated, eq(wordPuzzles.dateUtc, dateKey)))
+    .orderBy(asc(wordPuzzles.number));
+  return rows.map(toRow);
 }
 
 /** Every puzzle from `dateKey` on: what's already used, and what's already filled. */
 export async function listScramblesSince(dateKey: string) {
-  return db
-    .select({
-      dateUtc: scramblePuzzles.dateUtc,
-      number: scramblePuzzles.number,
-      finalAnswer: scramblePuzzles.finalAnswer,
-      sourceUrl: scramblePuzzles.sourceUrl,
-      sourceTitle: scramblePuzzles.sourceTitle,
-    })
-    .from(scramblePuzzles)
-    .where(gte(scramblePuzzles.dateUtc, dateKey));
+  const rows = await db
+    .select()
+    .from(wordPuzzles)
+    .where(and(isScramble, or(isGenerated, played), gte(wordPuzzles.dateUtc, dateKey)));
+  return rows.map(toRow);
 }
 
-/** A published puzzle is never overwritten: players may already be solving it. */
-export async function insertScramble(
-  values: typeof scramblePuzzles.$inferInsert,
-): Promise<boolean> {
+/** A published puzzle is never overwritten: only a backup nobody has played gives way. */
+export async function insertScramble({
+  dateUtc,
+  number,
+  model,
+  costUsd,
+  puzzle,
+}: {
+  dateUtc: string;
+  number: number;
+  model: string;
+  costUsd?: number | null;
+  puzzle: ScramblePuzzle;
+}): Promise<boolean> {
+  const content = puzzle as unknown as Record<string, unknown>;
   const rows = await db
-    .insert(scramblePuzzles)
-    .values(values)
-    .onConflictDoNothing({ target: [scramblePuzzles.dateUtc, scramblePuzzles.number] })
-    .returning({ id: scramblePuzzles.id });
+    .insert(wordPuzzles)
+    .values({ game: "scramble", dateUtc, number, model, costUsd, content })
+    .onConflictDoUpdate({
+      target: [wordPuzzles.game, wordPuzzles.dateUtc, wordPuzzles.number],
+      set: { model, costUsd, content },
+      setWhere: and(isNull(wordPuzzles.model), sql`not ${played}`),
+    })
+    .returning({ id: wordPuzzles.id });
   return rows.length > 0;
 }
 
