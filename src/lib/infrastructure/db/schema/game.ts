@@ -450,11 +450,11 @@ export const puzzleAttempts = labs.table(
   "games_puzzle_attempts",
   {
     id: serial("id").primaryKey(),
-    hominemUserId: text("hominem_user_id").notNull(),
+    userId: text("user_id").notNull(),
     game: text("game", { enum: ["scramble", "punchline"] }).notNull(),
     /** The puzzle's date, not the day it was played. */
     dateUtc: date("date_utc").notNull(),
-    /** Which of that day's puzzles. */
+    /** Which of that day's puzzles: Hot Type counts from 1, Punchline is always 1. */
     number: integer("number").notNull().default(1),
     /** What counts against the score: Hot Type's wrong guesses, Punchline's changed letters. */
     mistakes: integer("mistakes").notNull().default(0),
@@ -465,7 +465,7 @@ export const puzzleAttempts = labs.table(
   },
   (table) => [
     uniqueIndex("games_puzzle_attempts_user_game_date_number_idx").on(
-      table.hominemUserId,
+      table.userId,
       table.game,
       table.dateUtc,
       table.number,

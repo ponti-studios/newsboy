@@ -13,7 +13,7 @@ import { punchlinePoints } from "../player/score";
 const USER = "player-score-test";
 
 beforeEach(async () => {
-  await db.delete(puzzleAttempts).where(eq(puzzleAttempts.hominemUserId, USER));
+  await db.delete(puzzleAttempts).where(eq(puzzleAttempts.userId, USER));
 });
 
 describe("recordScrambleGuess", () => {

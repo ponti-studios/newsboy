@@ -1,5 +1,5 @@
 {
-  "id": "3057dca5-f7be-47f0-b5f8-aa1dbfae5aab",
+  "id": "ea6e4e46-6b40-4fe7-9bef-56059429aed8",
   "prevId": "d0de5316-450e-4642-84ff-65954db0d030",
   "version": "7",
   "dialect": "postgresql",
@@ -1260,8 +1260,8 @@
           "primaryKey": true,
           "notNull": true
         },
-        "hominem_user_id": {
-          "name": "hominem_user_id",
+        "user_id": {
+          "name": "user_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -1317,7 +1317,7 @@
           "name": "games_puzzle_attempts_user_game_date_number_idx",
           "columns": [
             {
-              "expression": "hominem_user_id",
+              "expression": "user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

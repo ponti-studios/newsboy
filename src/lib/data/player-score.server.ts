@@ -11,7 +11,7 @@ import {
 } from "../player/score";
 
 const onePuzzle = [
-  puzzleAttempts.hominemUserId,
+  puzzleAttempts.userId,
   puzzleAttempts.game,
   puzzleAttempts.dateUtc,
   puzzleAttempts.number,
@@ -30,7 +30,7 @@ export async function recordScrambleGuess(
   const solvedAt = correct ? new Date() : null;
   await db
     .insert(puzzleAttempts)
-    .values({ hominemUserId: userId, game: "scramble", dateUtc, number, mistakes, solvedAt })
+    .values({ userId, game: "scramble", dateUtc, number, mistakes, solvedAt })
     .onConflictDoUpdate({
       target: onePuzzle,
       set: { mistakes: sql`${puzzleAttempts.mistakes} + ${mistakes}`, solvedAt },
@@ -42,7 +42,7 @@ export async function recordScrambleGuess(
 export async function recordPunchlineStart(userId: string, dateUtc: string): Promise<void> {
   await db
     .insert(puzzleAttempts)
-    .values({ hominemUserId: userId, game: "punchline", dateUtc, startedAt: new Date() })
+    .values({ userId, game: "punchline", dateUtc, startedAt: new Date() })
     .onConflictDoNothing();
 }
 
@@ -55,7 +55,7 @@ export async function recordPunchlineSolve(
   const solvedAt = new Date();
   await db
     .insert(puzzleAttempts)
-    .values({ hominemUserId: userId, game: "punchline", dateUtc, mistakes: changes, solvedAt })
+    .values({ userId, game: "punchline", dateUtc, mistakes: changes, solvedAt })
     .onConflictDoUpdate({
       target: onePuzzle,
       set: { mistakes: changes, solvedAt },
@@ -81,7 +81,7 @@ export async function loadPlayerScore(userId: string, timeZone: string): Promise
         solvedAt: puzzleAttempts.solvedAt,
       })
       .from(puzzleAttempts)
-      .where(eq(puzzleAttempts.hominemUserId, userId)),
+      .where(eq(puzzleAttempts.userId, userId)),
   ]);
 
   const solves: Solve[] = [
