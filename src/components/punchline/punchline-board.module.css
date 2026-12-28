@@ -95,35 +95,52 @@
   animation: punchline-hop 400ms ease-in-out;
 }
 
-/* Columns that fill top to bottom, like pairs scribbled in a margin. */
+/*
+ * The scratchpad: a slip torn off a notepad, pairs written down it in the order
+ * you work them out. It keeps its paper colours in either theme.
+ */
 .matches {
+  --row: 2.125rem;
+  --ink: #1f2a56;
+  --red: #b3372f;
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(4, auto);
-  grid-auto-columns: 2.75rem;
-  justify-content: center;
-  gap: 2px calc(var(--spacing) * 1);
-  margin: 0;
-  border-top: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
-  padding: calc(var(--spacing) * 3) 0 0;
+  grid-template-rows: repeat(5, var(--row));
+  grid-auto-columns: minmax(0, 3.75rem);
+  column-gap: var(--spacing);
+  margin: var(--spacing) calc(var(--spacing) * 1.5) 0;
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  border-radius: 3px;
+  background: #efe9d8;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+  color: var(--ink);
   list-style: none;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: Caveat, "Bradley Hand", cursive;
+  rotate: -1.2deg;
 }
 
 .match {
-  display: flex;
+  display: grid;
   width: 100%;
-  justify-content: center;
-  gap: 0.2rem;
-  padding: 1px 0;
+  height: 100%;
+  place-items: center;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-secondary);
+  color: inherit;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1.3rem;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* Hugs the writing, so the red circle lands round it and not round the cell. */
+.pair {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  line-height: 1;
 }
 
 .match:disabled {
@@ -131,15 +148,23 @@
 }
 
 .match strong {
-  color: var(--text-primary);
+  font-size: 1.65rem;
+  line-height: 1;
 }
 
-.match[data-same="true"] {
-  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+/* Drawn outside the writing: the hand leans right, so it needs more room there. */
+.match[data-same="true"] .pair::after {
+  position: absolute;
+  inset: -0.2em -0.5em -0.15em -0.35em;
+  border: 2px solid var(--red);
+  /* Uneven corners, so circling a pair looks drawn by hand. */
+  border-radius: 45% 55% 48% 52% / 55% 50% 50% 45%;
+  content: "";
+  pointer-events: none;
 }
 
 .match[data-clue="true"] strong {
-  color: var(--color-feedback-present-accent);
+  color: var(--red);
 }
 
 .dock {
@@ -176,6 +201,7 @@
   }
 
   .matches {
+    --row: 1.75rem;
     padding-top: calc(var(--spacing) * 2);
   }
 }
