@@ -6,7 +6,7 @@ import {
   saveLocalPunchline,
   type LocalPunchline,
 } from "../../lib/punchline/local-punchline";
-import { assign, decode, PUNCHLINE_NAME } from "../../lib/punchline/rules";
+import { assign, decode, isChange, PUNCHLINE_NAME } from "../../lib/punchline/rules";
 import type { PublicPunchline } from "../../lib/punchline/types";
 import { playCue } from "../../lib/scramble/feel";
 import { burstConfetti } from "../../lib/scramble/motion";
@@ -15,13 +15,24 @@ import styles from "./punchline-board.module.css";
 const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const isLetter = (char: string) => /^[A-Z]$/.test(char);
 
-export function PunchlineBoard({ puzzle }: { puzzle: PublicPunchline }) {
+export function PunchlineBoard({
+  puzzle,
+  onSolved,
+}: {
+  puzzle: PublicPunchline;
+  onSolved?: () => void;
+}) {
   const { dateKey, id, cipher, clue } = puzzle;
   const chars = [...cipher];
   const letterAt = chars.flatMap((char, i) => (isLetter(char) ? [i] : []));
   const given = { [clue.cipher]: clue.plain };
 
-  const [state, setState] = useState<LocalPunchline>({ id, guesses: given, solved: false });
+  const [state, setState] = useState<LocalPunchline>({
+    id,
+    guesses: given,
+    solved: false,
+    changes: 0,
+  });
   const [isLoaded, setIsLoaded] = useState(false);
   // Position of the chosen cell; every cell with the same cipher letter lights up.
   const [cursor, setCursor] = useState(() => letterAt.find((i) => chars[i] !== clue.cipher)!);
@@ -68,13 +79,16 @@ export function PunchlineBoard({ puzzle }: { puzzle: PublicPunchline }) {
     return () => observer.disconnect();
   }, [solved]);
 
+  const post = (body: { answer?: string; changes?: number }) =>
+    fetch("/api/punchline/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dateKey, id, ...body }),
+    });
+
   const check = async (answer: string) => {
     try {
-      const response = await fetch("/api/punchline/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dateKey, id, answer }),
-      });
+      const response = await post({ answer, changes: live.current.changes });
       if (response.status === 409) window.location.reload();
       if (!response.ok) throw new Error(`Punchline check failed: ${response.status}`);
       const { correct } = (await response.json()) as { correct: boolean };
@@ -86,6 +100,7 @@ export function PunchlineBoard({ puzzle }: { puzzle: PublicPunchline }) {
       }
       update({ ...live.current, solved: true });
       playCue("win");
+      onSolved?.();
       const theme = getComputedStyle(document.documentElement);
       burstConfetti(
         ["--feedback-correct-bg", "--feedback-present-bg", "--text-link"].map((name) =>
@@ -101,8 +116,12 @@ export function PunchlineBoard({ puzzle }: { puzzle: PublicPunchline }) {
     if (!isLoaded || live.current.solved || selected === clue.cipher) return;
     // No letter ever stands for itself, and the clue's letter is spoken for.
     if (plain === selected || plain === clue.plain) return;
-    const next = assign(live.current.guesses, selected, plain);
-    update({ ...live.current, guesses: next });
+    const before = live.current.guesses;
+    const next = assign(before, selected, plain);
+    // Only the clue down means this is the first letter. A missed start just costs the speed bonus.
+    if (Object.keys(before).length === 1) void post({}).catch(() => {});
+    const changes = live.current.changes + (isChange(before, next) ? 1 : 0);
+    update({ ...live.current, guesses: next, changes });
     setMissed(false);
     setMessage(null);
     playCue("tap");
@@ -119,7 +138,7 @@ export function PunchlineBoard({ puzzle }: { puzzle: PublicPunchline }) {
     if (!isLoaded || live.current.solved || selected === clue.cipher) return;
     const { [selected]: gone, ...rest } = live.current.guesses;
     if (!gone) return;
-    update({ ...live.current, guesses: rest });
+    update({ ...live.current, guesses: rest, changes: live.current.changes + 1 });
     setMissed(false);
     playCue("lift");
   };

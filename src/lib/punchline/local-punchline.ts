@@ -4,12 +4,14 @@ export interface LocalPunchline {
   id: string;
   guesses: Guesses;
   solved: boolean;
+  /** Letters erased or swapped so far. */
+  changes: number;
 }
 
 const storageKey = (dateKey: string) => `newsboy:punchline:${dateKey}`;
 
 export function loadLocalPunchline(dateKey: string, id: string): LocalPunchline {
-  const empty = { id, guesses: {}, solved: false };
+  const empty = { id, guesses: {}, solved: false, changes: 0 };
   try {
     const value = JSON.parse(
       window.localStorage.getItem(storageKey(dateKey)) ?? "null",
@@ -18,7 +20,8 @@ export function loadLocalPunchline(dateKey: string, id: string): LocalPunchline 
     const guesses = Object.entries(value.guesses ?? {}).filter(
       ([cipher, plain]) => /^[A-Z]$/.test(cipher) && /^[A-Z]$/.test(String(plain)),
     );
-    return { id, guesses: Object.fromEntries(guesses), solved: value.solved === true };
+    const changes = Number.isInteger(value.changes) && value.changes! > 0 ? value.changes! : 0;
+    return { id, guesses: Object.fromEntries(guesses), solved: value.solved === true, changes };
   } catch {
     return empty;
   }

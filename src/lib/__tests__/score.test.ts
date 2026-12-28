@@ -42,9 +42,11 @@ describe("computePlayerScore", () => {
     expect(computePlayerScore(solves, "UTC", now).todayPoints).toBe(650);
   });
 
-  it("calls it gold with both kinds in a day", () => {
-    const solves = [solve("2026-03-10"), solve("2026-03-10", 150, "scramble")];
-    expect(computePlayerScore(solves, "UTC", now).goldToday).toBe(true);
+  it("calls it gold with all three games in a day", () => {
+    const two = [solve("2026-03-10"), solve("2026-03-10", 150, "scramble")];
+    expect(computePlayerScore(two, "UTC", now).goldToday).toBe(false);
+    const all = [...two, solve("2026-03-10", 160, "punchline")];
+    expect(computePlayerScore(all, "UTC", now).goldToday).toBe(true);
   });
 
   it("cuts days at the player's midnight", () => {

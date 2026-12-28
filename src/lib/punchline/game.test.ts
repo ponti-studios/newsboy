@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isSolution, puzzleFor, toPublicPunchline } from "./game.server";
 import { PUZZLES } from "./puzzles.server";
-import { assign, decode } from "./rules";
+import { assign, isChange, decode } from "./rules";
 
 /** The key the quip itself implies, or null if the cipher isn't a one-to-one swap. */
 function keyOf(cipher: string, quip: string) {
@@ -42,5 +42,14 @@ describe("punchline puzzles", () => {
 
   it("moves a letter rather than using it twice", () => {
     expect(assign({ A: "E" }, "B", "E")).toEqual({ B: "E" });
+  });
+});
+
+describe("isChange", () => {
+  it("counts a swap or a move, not a fresh letter", () => {
+    expect(isChange({ A: "T" }, assign({ A: "T" }, "B", "E"))).toBe(false);
+    expect(isChange({ A: "T" }, assign({ A: "T" }, "A", "E"))).toBe(true);
+    expect(isChange({ A: "T" }, assign({ A: "T" }, "B", "T"))).toBe(true);
+    expect(isChange({ A: "T" }, assign({ A: "T" }, "A", "T"))).toBe(false);
   });
 });

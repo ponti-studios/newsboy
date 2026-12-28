@@ -225,6 +225,13 @@
       "when": 1798286637083,
       "tag": "0031_scramble_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798447663379,
+      "tag": "0032_punchline_attempts",
+      "breakpoints": true
     }
   ]
 }

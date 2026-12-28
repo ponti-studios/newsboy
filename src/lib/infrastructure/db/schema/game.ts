@@ -440,3 +440,25 @@ export const scrambleAttempts = labs.table(
     ),
   ],
 );
+
+// ── games_punchline_attempts ──────────────────────────────────────────────
+// A signed-in player's go at one day's Punchline: enough to time it and score it.
+
+export const punchlineAttempts = labs.table(
+  "games_punchline_attempts",
+  {
+    id: serial("id").primaryKey(),
+    hominemUserId: text("hominem_user_id").notNull(),
+    /** The puzzle's date, not the day it was played. */
+    dateUtc: date("date_utc").notNull(),
+    /** Letters erased or swapped before the solve. */
+    changes: integer("changes").notNull().default(0),
+    /** When the first letter went down. Null if we never saw it, which earns no speed bonus. */
+    startedAt: timestamp("started_at"),
+    solvedAt: timestamp("solved_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("games_punchline_attempts_user_date_idx").on(table.hominemUserId, table.dateUtc),
+  ],
+);

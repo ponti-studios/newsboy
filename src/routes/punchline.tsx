@@ -17,5 +17,12 @@ export default function PunchlineRoute() {
 
   useTimeZone(revalidator.revalidate);
 
-  return <PunchlineBoard key={`${puzzle.dateKey}:${puzzle.id}`} puzzle={puzzle} />;
+  return (
+    <PunchlineBoard
+      key={`${puzzle.dateKey}:${puzzle.id}`}
+      puzzle={puzzle}
+      // Picks up the new streak and score in the header.
+      onSolved={() => void revalidator.revalidate()}
+    />
+  );
 }

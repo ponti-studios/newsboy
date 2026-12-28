@@ -13,3 +13,8 @@ export function assign(guesses: Guesses, cipher: string, plain: string): Guesses
   const kept = Object.entries(guesses).filter(([c, p]) => c !== cipher && p !== plain);
   return { ...Object.fromEntries(kept), [cipher]: plain };
 }
+
+/** Did the move rub out or overwrite a letter already down? That's what dirties the ink. */
+export function isChange(before: Guesses, after: Guesses): boolean {
+  return Object.entries(before).some(([cipher, plain]) => after[cipher] !== plain);
+}

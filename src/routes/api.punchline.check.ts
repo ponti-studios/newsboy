@@ -1,15 +1,19 @@
 import type { ActionFunctionArgs } from "react-router";
 import { z } from "zod";
 
+import { recordPunchlineSolve, recordPunchlineStart } from "../lib/data/player-score.server";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { isSolution, puzzleFor, toPublicPunchline } from "../lib/punchline/game.server";
 import { isPlayableDate } from "../lib/scramble/game.server";
+import { getGameUser } from "../server/auth";
 
+/** Without an answer it just says the first letter is down, which starts the clock. */
 const payloadSchema = z.object({
   dateKey: z.string(),
   id: z.string().max(200),
-  answer: z.string().max(200),
+  answer: z.string().max(200).optional(),
+  changes: z.number().int().min(0).max(10_000).default(0),
 });
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -23,9 +27,21 @@ export async function action({ request }: ActionFunctionArgs) {
     return Response.json({ error: "Invalid punchline payload" }, { status: 400 });
   }
 
-  const { dateKey, id, answer } = parsed.data;
+  const { dateKey, id, answer, changes } = parsed.data;
   if (toPublicPunchline(dateKey).id !== id) {
     return Response.json({ error: "Puzzle changed" }, { status: 409 });
   }
-  return Response.json({ correct: isSolution(puzzleFor(dateKey), answer) });
+  const correct = answer !== undefined && isSolution(puzzleFor(dateKey), answer);
+  if (answer === undefined || correct) {
+    const user = await getGameUser(request);
+    if (user) {
+      // Losing a point of score is better than losing the win.
+      await (
+        correct
+          ? recordPunchlineSolve(user.id, dateKey, changes)
+          : recordPunchlineStart(user.id, dateKey)
+      ).catch((error) => console.error("Couldn't record a Punchline attempt", error));
+    }
+  }
+  return Response.json({ correct });
 }

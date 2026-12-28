@@ -1,8 +1,17 @@
 /** A signed-in player's solves across every game, and the score they add up to. */
-import { and, db, eq, gamesAttempts, scrambleAttempts, sql } from "~/lib/infrastructure/db";
+import {
+  and,
+  db,
+  eq,
+  gamesAttempts,
+  punchlineAttempts,
+  scrambleAttempts,
+  sql,
+} from "~/lib/infrastructure/db";
 
 import {
   computePlayerScore,
+  punchlinePoints,
   scoopPoints,
   scramblePoints,
   type PlayerScore,
@@ -28,8 +37,33 @@ export async function recordScrambleGuess(
     });
 }
 
+/** Starts the clock. The first letter counts, so later calls change nothing. */
+export async function recordPunchlineStart(userId: string, dateUtc: string): Promise<void> {
+  await db
+    .insert(punchlineAttempts)
+    .values({ hominemUserId: userId, dateUtc, startedAt: new Date() })
+    .onConflictDoNothing();
+}
+
+/** Stops the clock. Nothing changes once it's been solved. */
+export async function recordPunchlineSolve(
+  userId: string,
+  dateUtc: string,
+  changes: number,
+): Promise<void> {
+  const solvedAt = new Date();
+  await db
+    .insert(punchlineAttempts)
+    .values({ hominemUserId: userId, dateUtc, changes, solvedAt })
+    .onConflictDoUpdate({
+      target: [punchlineAttempts.hominemUserId, punchlineAttempts.dateUtc],
+      set: { changes, solvedAt },
+      setWhere: sql`${punchlineAttempts.solvedAt} is null`,
+    });
+}
+
 export async function loadPlayerScore(userId: string, timeZone: string): Promise<PlayerScore> {
-  const [scoops, scrambles] = await Promise.all([
+  const [scoops, scrambles, punchlines] = await Promise.all([
     db
       .select({
         guesses: gamesAttempts.guesses,
@@ -42,6 +76,14 @@ export async function loadPlayerScore(userId: string, timeZone: string): Promise
       .select({ misses: scrambleAttempts.misses, solvedAt: scrambleAttempts.solvedAt })
       .from(scrambleAttempts)
       .where(eq(scrambleAttempts.hominemUserId, userId)),
+    db
+      .select({
+        changes: punchlineAttempts.changes,
+        startedAt: punchlineAttempts.startedAt,
+        solvedAt: punchlineAttempts.solvedAt,
+      })
+      .from(punchlineAttempts)
+      .where(eq(punchlineAttempts.hominemUserId, userId)),
   ]);
 
   const solves: Solve[] = [
@@ -56,6 +98,13 @@ export async function loadPlayerScore(userId: string, timeZone: string): Promise
     ...scrambles.flatMap(({ misses, solvedAt }) =>
       solvedAt ? [{ kind: "scramble" as const, at: solvedAt, points: scramblePoints(misses) }] : [],
     ),
+    ...punchlines.flatMap(({ changes, startedAt, solvedAt }) => {
+      if (!solvedAt) return [];
+      const seconds = startedAt ? (solvedAt.getTime() - startedAt.getTime()) / 1000 : null;
+      return [
+        { kind: "punchline" as const, at: solvedAt, points: punchlinePoints(seconds, changes) },
+      ];
+    }),
   ];
   return computePlayerScore(solves, timeZone);
 }
