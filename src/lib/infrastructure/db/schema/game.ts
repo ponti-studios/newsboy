@@ -388,61 +388,6 @@ export type NewPuzzleRevision = typeof puzzleRevisions.$inferInsert;
 export type AdminAction = typeof adminActions.$inferSelect;
 export type NewAdminAction = typeof adminActions.$inferInsert;
 
-// Retired: games_word_puzzles holds these now. Stays declared until a later migration drops it.
-// ── games_scramble_puzzles ────────────────────────────────────────────────
-// Entity: one of a date's news-driven Hot Types. Separate from games_puzzles,
-// which is per topic and fixed at a five-letter answer. The story comes straight
-// from a news feed, so it is kept here rather than in articles.
-
-export const scramblePuzzles = labs.table(
-  "games_scramble_puzzles",
-  {
-    id: serial("id").primaryKey(),
-    dateUtc: date("date_utc").notNull(),
-    /** 1-based place in the day's set. */
-    number: integer("number").notNull(),
-    clue: text("clue").notNull(),
-    finalAnswer: text("final_answer").notNull(),
-    words: jsonb("words")
-      .$type<{ answer: string; scramble: string; positions: number[] }[]>()
-      .notNull(),
-    sourceUrl: text("source_url").notNull(),
-    sourceTitle: text("source_title").notNull(),
-    model: text("model").notNull(),
-    costUsd: doublePrecision("cost_usd"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    uniqueIndex("games_scramble_puzzles_date_number_idx").on(table.dateUtc, table.number),
-  ],
-);
-
-// ── games_scramble_attempts ───────────────────────────────────────────────
-// Retired: games_puzzle_attempts holds these now. Stays declared until a later
-// migration drops it, so nobody's solves vanish mid-deploy.
-
-export const scrambleAttempts = labs.table(
-  "games_scramble_attempts",
-  {
-    id: serial("id").primaryKey(),
-    hominemUserId: text("hominem_user_id").notNull(),
-    /** The puzzle's date, not the day it was played. */
-    dateUtc: date("date_utc").notNull(),
-    number: integer("number").notNull(),
-    /** Wrong full guesses before the solve. */
-    misses: integer("misses").notNull().default(0),
-    solvedAt: timestamp("solved_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    uniqueIndex("games_scramble_attempts_user_date_number_idx").on(
-      table.hominemUserId,
-      table.dateUtc,
-      table.number,
-    ),
-  ],
-);
-
 // ── games_word_puzzles ────────────────────────────────────────────────────
 // Every Hot Type and Punchline puzzle, so any old one can be pulled up by id.
 // Scoop keeps games_puzzles, which hangs off topics and articles.
