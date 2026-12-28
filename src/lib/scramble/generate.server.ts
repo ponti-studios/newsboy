@@ -350,10 +350,11 @@ export async function generateScrambles(
     failuresInARow = 0;
     const { source, words, ...puzzle } = pick;
     const inserted = await insertScramble({
-      ...puzzle,
-      words: words.map((word) => ({ ...word, positions: [...word.positions] })),
-      sourceUrl: source.url,
-      sourceTitle: source.title,
+      puzzle: {
+        ...puzzle,
+        words: words.map((word) => ({ ...word, positions: [...word.positions] })),
+        source,
+      },
       dateUtc: dateKey,
       number,
       model: getConfiguredTextModel(),

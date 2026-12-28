@@ -1,4 +1,4 @@
-import { findScramble } from "../data/scramble.server";
+import { keepWordPuzzle } from "../data/word-puzzles.server";
 import { createLogger } from "../logger.server";
 import { daysBetweenDateKeys, isDateKey } from "../puzzle/date";
 import { SCRAMBLE_PUZZLES } from "./puzzles.server";
@@ -19,17 +19,20 @@ export function getFallbackPuzzle(dateKey: string, number = 1): ScramblePuzzle {
   return SCRAMBLE_PUZZLES[(((days + number - 1) % count) + count) % count];
 }
 
-export async function loadScramblePuzzle(dateKey: string, number = 1): Promise<ScramblePuzzle> {
+/** The slot's puzzle and its saved id, which is null only if the database is down. */
+export async function loadScramblePuzzle(
+  dateKey: string,
+  number = 1,
+): Promise<ScramblePuzzle & { rowId: number | null }> {
+  const fallback = getFallbackPuzzle(dateKey, number);
   try {
-    const row = await findScramble(dateKey, number);
-    if (row) {
-      const { clue, finalAnswer, words, sourceTitle, sourceUrl } = row;
-      return { clue, finalAnswer, words, source: { title: sourceTitle, url: sourceUrl } };
-    }
+    const row = await keepWordPuzzle("scramble", dateKey, number, fallback);
+    const { clue, finalAnswer, words, source } = row.content as unknown as ScramblePuzzle;
+    return { clue, finalAnswer, words, ...(source ? { source } : {}), rowId: row.id };
   } catch (error) {
     logger.warn({ event: "scramble.load.failed", dateKey, error: String(error) }, "using fallback");
   }
-  return getFallbackPuzzle(dateKey, number);
+  return { ...fallback, rowId: null };
 }
 
 const puzzleId = (puzzle: ScramblePuzzle) => puzzle.words.map((w) => w.scramble).join("-");

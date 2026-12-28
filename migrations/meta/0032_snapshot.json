@@ -1,5 +1,5 @@
 {
-  "id": "ea6e4e46-6b40-4fe7-9bef-56059429aed8",
+  "id": "57ceefcd-3477-4c61-8d21-1ed5c3c689e2",
   "prevId": "d0de5316-450e-4642-84ff-65954db0d030",
   "version": "7",
   "dialect": "postgresql",
@@ -1266,24 +1266,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "game": {
-          "name": "game",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "date_utc": {
-          "name": "date_utc",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
+        "puzzle_id": {
+          "name": "puzzle_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "default": 1
+          "notNull": true
         },
         "mistakes": {
           "name": "mistakes",
@@ -1313,8 +1300,8 @@
         }
       },
       "indexes": {
-        "games_puzzle_attempts_user_game_date_number_idx": {
-          "name": "games_puzzle_attempts_user_game_date_number_idx",
+        "games_puzzle_attempts_user_puzzle_idx": {
+          "name": "games_puzzle_attempts_user_puzzle_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -1323,19 +1310,7 @@
               "nulls": "last"
             },
             {
-              "expression": "game",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "date_utc",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "number",
+              "expression": "puzzle_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1347,7 +1322,22 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "games_puzzle_attempts_puzzle_id_games_word_puzzles_id_fk": {
+          "name": "games_puzzle_attempts_puzzle_id_games_word_puzzles_id_fk",
+          "tableFrom": "games_puzzle_attempts",
+          "tableTo": "games_word_puzzles",
+          "schemaTo": "labs",
+          "columnsFrom": [
+            "puzzle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1606,6 +1596,97 @@
         "games_scramble_puzzles_date_number_idx": {
           "name": "games_scramble_puzzles_date_number_idx",
           "columns": [
+            {
+              "expression": "date_utc",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "labs.games_word_puzzles": {
+      "name": "games_word_puzzles",
+      "schema": "labs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "game": {
+          "name": "game",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_utc": {
+          "name": "date_utc",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cost_usd": {
+          "name": "cost_usd",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "games_word_puzzles_game_date_number_idx": {
+          "name": "games_word_puzzles_game_date_number_idx",
+          "columns": [
+            {
+              "expression": "game",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
             {
               "expression": "date_utc",
               "isExpression": false,

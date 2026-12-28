@@ -388,6 +388,7 @@ export type NewPuzzleRevision = typeof puzzleRevisions.$inferInsert;
 export type AdminAction = typeof adminActions.$inferSelect;
 export type NewAdminAction = typeof adminActions.$inferInsert;
 
+// Retired: games_word_puzzles holds these now. Stays declared until a later migration drops it.
 // ── games_scramble_puzzles ────────────────────────────────────────────────
 // Entity: one of a date's news-driven Hot Types. Separate from games_puzzles,
 // which is per topic and fixed at a five-letter answer. The story comes straight
@@ -442,6 +443,34 @@ export const scrambleAttempts = labs.table(
   ],
 );
 
+// ── games_word_puzzles ────────────────────────────────────────────────────
+// Every Hot Type and Punchline puzzle, so any old one can be pulled up by id.
+// Scoop keeps games_puzzles, which hangs off topics and articles.
+
+export const wordPuzzles = labs.table(
+  "games_word_puzzles",
+  {
+    id: serial("id").primaryKey(),
+    game: text("game", { enum: ["scramble", "punchline"] }).notNull(),
+    dateUtc: date("date_utc").notNull(),
+    /** Place in the day's set: Hot Type counts from 1, Punchline is always 1. */
+    number: integer("number").notNull().default(1),
+    /** The puzzle and its answer. Null only for old solves of a backup nobody saved. */
+    content: jsonb("content").$type<Record<string, unknown>>(),
+    /** The model that wrote it. Null for a checked-in puzzle. */
+    model: text("model"),
+    costUsd: doublePrecision("cost_usd"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("games_word_puzzles_game_date_number_idx").on(
+      table.game,
+      table.dateUtc,
+      table.number,
+    ),
+  ],
+);
+
 // ── games_puzzle_attempts ─────────────────────────────────────────────────
 // A signed-in player's go at one puzzle: enough to score it and to keep a streak.
 // Scoop keeps its own table, since it stores every guess.
@@ -451,11 +480,9 @@ export const puzzleAttempts = labs.table(
   {
     id: serial("id").primaryKey(),
     userId: text("user_id").notNull(),
-    game: text("game", { enum: ["scramble", "punchline"] }).notNull(),
-    /** The puzzle's date, not the day it was played. */
-    dateUtc: date("date_utc").notNull(),
-    /** Which of that day's puzzles: Hot Type counts from 1, Punchline is always 1. */
-    number: integer("number").notNull().default(1),
+    puzzleId: integer("puzzle_id")
+      .notNull()
+      .references(() => wordPuzzles.id, { onDelete: "restrict" }),
     /** What counts against the score: Hot Type's wrong guesses, Punchline's changed letters. */
     mistakes: integer("mistakes").notNull().default(0),
     /** Null for games that aren't timed, or when we never saw the start. */
@@ -464,11 +491,6 @@ export const puzzleAttempts = labs.table(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex("games_puzzle_attempts_user_game_date_number_idx").on(
-      table.userId,
-      table.game,
-      table.dateUtc,
-      table.number,
-    ),
+    uniqueIndex("games_puzzle_attempts_user_puzzle_idx").on(table.userId, table.puzzleId),
   ],
 );

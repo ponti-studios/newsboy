@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cleanAll } from "../../data/test-db";
-import { db } from "../infrastructure/db";
-import { articles, gamesPuzzles, scramblePuzzles } from "../infrastructure/db/schema";
+import { db, eq } from "../infrastructure/db";
+import { articles, gamesPuzzles, wordPuzzles } from "../infrastructure/db/schema";
 import { composeScrambleWords } from "../scramble/compose";
 import { loadScramblePuzzle } from "../scramble/game.server";
 import { generateScrambles, topStories } from "../scramble/generate.server";
@@ -70,12 +70,12 @@ describe("generating from the news", () => {
       { ...item("c", "Live updates"), link: "https://www.bbc.co.uk/news/live/c" },
       { ...item("d", "Last month's story"), pubDate: "Mon, 01 Jan 2001 00:00:00 GMT" },
     ]);
-    await db.delete(scramblePuzzles);
+    await db.delete(wordPuzzles).where(eq(wordPuzzles.dateUtc, DATE));
   });
 
   // The test database persists between runs.
   afterAll(async () => {
-    await db.delete(scramblePuzzles);
+    await db.delete(wordPuzzles).where(eq(wordPuzzles.dateUtc, DATE));
   });
 
   it("keeps each written story from today once", async () => {

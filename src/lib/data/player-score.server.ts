@@ -1,5 +1,13 @@
 /** A signed-in player's solves across every game, and the score they add up to. */
-import { and, db, eq, gamesAttempts, puzzleAttempts, sql } from "~/lib/infrastructure/db";
+import {
+  and,
+  db,
+  eq,
+  gamesAttempts,
+  puzzleAttempts,
+  sql,
+  wordPuzzles,
+} from "~/lib/infrastructure/db";
 
 import {
   computePlayerScore,
@@ -10,27 +18,21 @@ import {
   type Solve,
 } from "../player/score";
 
-const onePuzzle = [
-  puzzleAttempts.userId,
-  puzzleAttempts.game,
-  puzzleAttempts.dateUtc,
-  puzzleAttempts.number,
-];
+const onePuzzle = [puzzleAttempts.userId, puzzleAttempts.puzzleId];
 /** A solved puzzle is settled; later guesses change nothing. */
 const unsolved = sql`${puzzleAttempts.solvedAt} is null`;
 
 /** Records one full Hot Type guess. */
 export async function recordScrambleGuess(
   userId: string,
-  dateUtc: string,
-  number: number,
+  puzzleId: number,
   correct: boolean,
 ): Promise<void> {
   const mistakes = correct ? 0 : 1;
   const solvedAt = correct ? new Date() : null;
   await db
     .insert(puzzleAttempts)
-    .values({ userId, game: "scramble", dateUtc, number, mistakes, solvedAt })
+    .values({ userId, puzzleId, mistakes, solvedAt })
     .onConflictDoUpdate({
       target: onePuzzle,
       set: { mistakes: sql`${puzzleAttempts.mistakes} + ${mistakes}`, solvedAt },
@@ -39,23 +41,23 @@ export async function recordScrambleGuess(
 }
 
 /** Starts the Punchline clock. The first letter counts, so later calls change nothing. */
-export async function recordPunchlineStart(userId: string, dateUtc: string): Promise<void> {
+export async function recordPunchlineStart(userId: string, puzzleId: number): Promise<void> {
   await db
     .insert(puzzleAttempts)
-    .values({ userId, game: "punchline", dateUtc, startedAt: new Date() })
+    .values({ userId, puzzleId, startedAt: new Date() })
     .onConflictDoNothing();
 }
 
 /** Stops the Punchline clock. */
 export async function recordPunchlineSolve(
   userId: string,
-  dateUtc: string,
+  puzzleId: number,
   changes: number,
 ): Promise<void> {
   const solvedAt = new Date();
   await db
     .insert(puzzleAttempts)
-    .values({ userId, game: "punchline", dateUtc, mistakes: changes, solvedAt })
+    .values({ userId, puzzleId, mistakes: changes, solvedAt })
     .onConflictDoUpdate({
       target: onePuzzle,
       set: { mistakes: changes, solvedAt },
@@ -75,12 +77,13 @@ export async function loadPlayerScore(userId: string, timeZone: string): Promise
       .where(and(eq(gamesAttempts.hominemUserId, userId), eq(gamesAttempts.status, "solved"))),
     db
       .select({
-        game: puzzleAttempts.game,
+        game: wordPuzzles.game,
         mistakes: puzzleAttempts.mistakes,
         startedAt: puzzleAttempts.startedAt,
         solvedAt: puzzleAttempts.solvedAt,
       })
       .from(puzzleAttempts)
+      .innerJoin(wordPuzzles, eq(puzzleAttempts.puzzleId, wordPuzzles.id))
       .where(eq(puzzleAttempts.userId, userId)),
   ]);
 

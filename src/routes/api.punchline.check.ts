@@ -4,7 +4,7 @@ import { z } from "zod";
 import { recordPunchlineSolve, recordPunchlineStart } from "../lib/data/player-score.server";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
-import { isSolution, puzzleFor, toPublicPunchline } from "../lib/punchline/game.server";
+import { isSolution, loadPunchline } from "../lib/punchline/game.server";
 import { isPlayableDate } from "../lib/scramble/game.server";
 import { getGameUser } from "../server/auth";
 
@@ -28,18 +28,19 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   const { dateKey, id, answer, changes } = parsed.data;
-  if (toPublicPunchline(dateKey).id !== id) {
+  const puzzle = await loadPunchline(dateKey);
+  if (puzzle.cipher !== id) {
     return Response.json({ error: "Puzzle changed" }, { status: 409 });
   }
-  const correct = answer !== undefined && isSolution(puzzleFor(dateKey), answer);
+  const correct = answer !== undefined && isSolution(puzzle, answer);
   if (answer === undefined || correct) {
     const user = await getGameUser(request);
-    if (user) {
+    if (user && puzzle.rowId !== null) {
       // Losing a point of score is better than losing the win.
       await (
         correct
-          ? recordPunchlineSolve(user.id, dateKey, changes)
-          : recordPunchlineStart(user.id, dateKey)
+          ? recordPunchlineSolve(user.id, puzzle.rowId, changes)
+          : recordPunchlineStart(user.id, puzzle.rowId)
       ).catch((error) => console.error("Couldn't record a Punchline attempt", error));
     }
   }

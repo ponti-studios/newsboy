@@ -4,11 +4,12 @@ import { PunchlineBoard } from "../components/punchline/punchline-board";
 import { useTimeZone } from "../hooks/use-timezone";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
-import { toPublicPunchline } from "../lib/punchline/game.server";
+import { loadPunchline, toPublicPunchline } from "../lib/punchline/game.server";
 
-export function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
   const timeZone = resolveTimeZone(request.headers.get("Cookie"));
-  return { puzzle: toPublicPunchline(getDateKey(new Date(), timeZone)) };
+  const dateKey = getDateKey(new Date(), timeZone);
+  return { puzzle: toPublicPunchline(dateKey, await loadPunchline(dateKey)) };
 }
 
 export default function PunchlineRoute() {
