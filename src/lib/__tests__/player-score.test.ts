@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { db, eq, punchlineAttempts, scrambleAttempts } from "~/lib/infrastructure/db";
+import { db, eq, puzzleAttempts } from "~/lib/infrastructure/db";
 
 import {
   loadPlayerScore,
@@ -13,8 +13,7 @@ import { punchlinePoints } from "../player/score";
 const USER = "player-score-test";
 
 beforeEach(async () => {
-  await db.delete(punchlineAttempts).where(eq(punchlineAttempts.hominemUserId, USER));
-  await db.delete(scrambleAttempts).where(eq(scrambleAttempts.hominemUserId, USER));
+  await db.delete(puzzleAttempts).where(eq(puzzleAttempts.hominemUserId, USER));
 });
 
 describe("recordScrambleGuess", () => {
@@ -58,5 +57,14 @@ describe("recording a Punchline", () => {
     await recordPunchlineSolve(USER, "2026-03-11", 0);
 
     expect(await loadPlayerScore(USER, "UTC")).toMatchObject({ todayPoints: 125 });
+  });
+});
+
+describe("the shared attempts table", () => {
+  it("keeps each game's puzzle for a date apart", async () => {
+    await recordScrambleGuess(USER, "2026-03-10", 1, true);
+    await recordPunchlineSolve(USER, "2026-03-10", 0);
+
+    expect(await loadPlayerScore(USER, "UTC")).toMatchObject({ todayPoints: 275 });
   });
 });

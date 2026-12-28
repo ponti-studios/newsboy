@@ -1,5 +1,5 @@
 {
-  "id": "44210a28-f8d5-4fd7-ac20-fd60a33fdecd",
+  "id": "3057dca5-f7be-47f0-b5f8-aa1dbfae5aab",
   "prevId": "d0de5316-450e-4642-84ff-65954db0d030",
   "version": "7",
   "dialect": "postgresql",
@@ -1250,8 +1250,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "labs.games_punchline_attempts": {
-      "name": "games_punchline_attempts",
+    "labs.games_puzzle_attempts": {
+      "name": "games_puzzle_attempts",
       "schema": "labs",
       "columns": {
         "id": {
@@ -1266,14 +1266,27 @@
           "primaryKey": false,
           "notNull": true
         },
+        "game": {
+          "name": "game",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "date_utc": {
           "name": "date_utc",
           "type": "date",
           "primaryKey": false,
           "notNull": true
         },
-        "changes": {
-          "name": "changes",
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "mistakes": {
+          "name": "mistakes",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -1300,8 +1313,8 @@
         }
       },
       "indexes": {
-        "games_punchline_attempts_user_date_idx": {
-          "name": "games_punchline_attempts_user_date_idx",
+        "games_puzzle_attempts_user_game_date_number_idx": {
+          "name": "games_puzzle_attempts_user_game_date_number_idx",
           "columns": [
             {
               "expression": "hominem_user_id",
@@ -1310,7 +1323,19 @@
               "nulls": "last"
             },
             {
+              "expression": "game",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
               "expression": "date_utc",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "number",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

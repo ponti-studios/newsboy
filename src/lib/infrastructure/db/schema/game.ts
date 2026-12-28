@@ -417,7 +417,8 @@ export const scramblePuzzles = labs.table(
 );
 
 // ── games_scramble_attempts ───────────────────────────────────────────────
-// A signed-in player's go at one Hot Type: enough to score it and to keep a streak.
+// Retired: games_puzzle_attempts holds these now. Stays declared until a later
+// migration drops it, so nobody's solves vanish mid-deploy.
 
 export const scrambleAttempts = labs.table(
   "games_scramble_attempts",
@@ -441,24 +442,33 @@ export const scrambleAttempts = labs.table(
   ],
 );
 
-// ── games_punchline_attempts ──────────────────────────────────────────────
-// A signed-in player's go at one day's Punchline: enough to time it and score it.
+// ── games_puzzle_attempts ─────────────────────────────────────────────────
+// A signed-in player's go at one puzzle: enough to score it and to keep a streak.
+// Scoop keeps its own table, since it stores every guess.
 
-export const punchlineAttempts = labs.table(
-  "games_punchline_attempts",
+export const puzzleAttempts = labs.table(
+  "games_puzzle_attempts",
   {
     id: serial("id").primaryKey(),
     hominemUserId: text("hominem_user_id").notNull(),
+    game: text("game", { enum: ["scramble", "punchline"] }).notNull(),
     /** The puzzle's date, not the day it was played. */
     dateUtc: date("date_utc").notNull(),
-    /** Letters erased or swapped before the solve. */
-    changes: integer("changes").notNull().default(0),
-    /** When the first letter went down. Null if we never saw it, which earns no speed bonus. */
+    /** Which of that day's puzzles. */
+    number: integer("number").notNull().default(1),
+    /** What counts against the score: Hot Type's wrong guesses, Punchline's changed letters. */
+    mistakes: integer("mistakes").notNull().default(0),
+    /** Null for games that aren't timed, or when we never saw the start. */
     startedAt: timestamp("started_at"),
     solvedAt: timestamp("solved_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex("games_punchline_attempts_user_date_idx").on(table.hominemUserId, table.dateUtc),
+    uniqueIndex("games_puzzle_attempts_user_game_date_number_idx").on(
+      table.hominemUserId,
+      table.game,
+      table.dateUtc,
+      table.number,
+    ),
   ],
 );
