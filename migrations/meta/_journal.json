@@ -232,6 +232,13 @@
       "when": 1798452125922,
       "tag": "0032_word_puzzles",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798455856712,
+      "tag": "0033_drop_scramble_tables",
+      "breakpoints": true
     }
   ]
 }
