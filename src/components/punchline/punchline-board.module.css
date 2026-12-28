@@ -1,0 +1,353 @@
+.shell {
+  container-type: inline-size;
+  margin: 0 auto;
+  display: flex;
+  width: 100%;
+  max-width: 32rem;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 4);
+  padding: 0 calc(var(--spacing) * 4) calc(var(--game-safe-bottom) + calc(var(--spacing) * 4));
+}
+
+.puzzle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+  margin: calc(var(--spacing) * 3) 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.word {
+  display: flex;
+  gap: 2px;
+}
+
+/* Your letter on the line, the code letter under it: like the newspaper. */
+.cell,
+.mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: inherit;
+  color: var(--text-primary);
+}
+
+.cell {
+  width: 1.45rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cell:disabled {
+  cursor: default;
+}
+
+.mark {
+  min-width: 0.6rem;
+}
+
+.plain,
+.mark span {
+  height: 1.75rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+}
+
+.plain {
+  align-self: stretch;
+  border-bottom: 2px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+.code {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.cell[data-same="true"] {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+.cell[data-cursor="true"] .plain {
+  border-bottom: 3px solid var(--color-feedback-present-accent);
+}
+
+.cell[data-clue="true"] .plain {
+  color: var(--color-feedback-present-accent);
+}
+
+.puzzle[data-missed="true"] {
+  animation: punchline-nope 300ms ease;
+}
+
+.puzzle[data-missed="true"] .plain {
+  border-color: var(--color-feedback-error-border);
+}
+
+.puzzle[data-solved="true"] .plain {
+  border-color: transparent;
+  color: var(--color-feedback-correct-bg);
+  animation: punchline-hop 400ms ease-in-out;
+}
+
+/* Columns that fill top to bottom, like pairs scribbled in a margin. */
+.matches {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-columns: 2.75rem;
+  justify-content: center;
+  gap: 2px calc(var(--spacing) * 1);
+  margin: 0;
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+  padding: calc(var(--spacing) * 3) 0 0;
+  list-style: none;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.match {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 1px 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.match:disabled {
+  cursor: default;
+}
+
+.match strong {
+  color: var(--text-primary);
+}
+
+.match[data-same="true"] {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+.match[data-clue="true"] strong {
+  color: var(--color-feedback-present-accent);
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+  min-width: 0;
+}
+
+/* On a phone the letters are pinned where the thumb is. */
+@media (max-width: 40rem) {
+  .shell {
+    padding-bottom: calc(var(--game-safe-bottom) + 5rem);
+  }
+
+  .dock {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: var(--color-surface-page);
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2)
+      calc(var(--game-safe-bottom) + calc(var(--spacing) * 2));
+  }
+}
+
+/* Short phones: close the lines up so the whole list clears the slider. */
+@media (max-width: 40rem) and (max-height: 43rem) {
+  .puzzle {
+    row-gap: var(--spacing);
+    margin-top: 0;
+  }
+
+  .matches {
+    padding-top: calc(var(--spacing) * 2);
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.slider {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+
+/* One row; each end fades only while there's more past it. */
+.letters {
+  --fade-left: 0px;
+  --fade-right: 0px;
+  display: flex;
+  gap: calc(var(--spacing) * 1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-left),
+    #000 calc(100% - var(--fade-right)),
+    transparent
+  );
+}
+
+.letters::-webkit-scrollbar {
+  display: none;
+}
+
+.slider[data-left="true"] .letters {
+  --fade-left: 40px;
+}
+
+.slider[data-right="true"] .letters {
+  --fade-right: 40px;
+}
+
+/* A soft glow on the same ends: a shadow off a zero-width box, so no hard edge. */
+.slider::before,
+.slider::after {
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  width: 0;
+  box-shadow: 0 0 24px 14px
+    color-mix(in srgb, var(--color-feedback-present-accent) 20%, transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slider::before {
+  left: 0;
+}
+
+.slider::after {
+  right: 0;
+}
+
+.slider[data-left="true"]::before,
+.slider[data-right="true"]::after {
+  opacity: 1;
+}
+
+.key,
+.erase {
+  display: inline-flex;
+  flex: none;
+  width: 2.75rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: scale 70ms ease-out;
+}
+
+.key {
+  position: relative;
+  padding-top: calc(var(--spacing) * 1.5);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.erase {
+  background: transparent;
+}
+
+.key:not(:disabled):active,
+.erase:not(:disabled):active {
+  scale: 0.92;
+}
+
+.key[data-here="true"] {
+  border-color: var(--color-feedback-present-accent);
+}
+
+/* The code letter this one is standing in for. */
+.used {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  color: var(--text-secondary);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.key[data-clue="true"] .used {
+  color: var(--color-feedback-present-accent);
+}
+
+.key:disabled,
+.erase:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.message:empty {
+  position: absolute;
+}
+
+.message {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-feedback-error-text);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes punchline-nope {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes punchline-hop {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell *,
+  .shell *::before,
+  .shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

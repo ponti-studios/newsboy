@@ -13,6 +13,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "~/components/primitives";
+import { PUNCHLINE_SLUG } from "~/lib/punchline/rules";
 import { SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import styles from "./mobile-menu.module.css";
 import type { NavigationGame } from "./newsboy-navigation";
@@ -27,8 +28,6 @@ interface MobileMenuProps {
   canAccessAdmin: boolean;
   loginUrl: string;
   score?: PlayerScore | null;
-  /** Over Hot Type the header drops its logo and pills. */
-  bare?: boolean;
 }
 
 /** Following a link leaves the menu; opening another sheet from it does not. */
@@ -47,7 +46,6 @@ export function MobileMenu({
   canAccessAdmin,
   loginUrl,
   score,
-  bare = false,
 }: MobileMenuProps) {
   const currentName = games.find((game) => game.slug === currentSlug)?.name;
 
@@ -58,7 +56,6 @@ export function MobileMenu({
         styles.bar,
         "mx-auto flex w-full max-w-[30rem] items-center justify-between gap-2",
       )}
-      data-bare={bare}
     >
       <Sheet>
         <SheetTrigger
@@ -66,7 +63,7 @@ export function MobileMenu({
           aria-label={`Open ${BRAND_NAME} menu${currentName ? `, playing ${currentName}` : ""}`}
         >
           <Menu aria-hidden="true" className={styles.menuIcon} size={20} />
-          {!bare && <img className="h-6 w-auto" src="/newsboy-logo.png" alt="" />}
+          <img className="h-6 w-auto" src="/newsboy-logo.png" alt="" />
           {currentName && <span className={styles.gameName}>{currentName}</span>}
         </SheetTrigger>
         <SheetContent className={styles.drawer}>
@@ -92,7 +89,13 @@ export function MobileMenu({
           >
             <GameList games={games} currentSlug={currentSlug} />
             <hr className={styles.rule} />
-            <HowToPlaySheet isScramble={currentSlug === SCRAMBLE_SLUG} rowClassName={styles.row} />
+            {/* Punchline has no rules written yet, and the other games' would mislead. */}
+            {currentSlug !== PUNCHLINE_SLUG && (
+              <HowToPlaySheet
+                isScramble={currentSlug === SCRAMBLE_SLUG}
+                rowClassName={styles.row}
+              />
+            )}
             <Link to="/history" className={styles.row}>
               <HistoryIcon aria-hidden="true" size={20} />
               History
