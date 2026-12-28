@@ -208,76 +208,80 @@ export function PunchlineBoard({
           </span>
         ))}
       </p>
-      {/* The key, jotted down in the order you work it out: code letter, then yours. */}
-      <ul className={styles.matches} aria-label="Letter matches">
-        {Object.entries(guesses).map(([code, plain]) => (
-          <li key={code}>
-            <button
-              type="button"
-              className={styles.match}
-              disabled={solved}
-              data-same={!solved && code === selected}
-              data-clue={code === clue.cipher}
-              aria-label={`Code letter ${code} is ${plain}`}
-              onClick={() => setCursor(chars.indexOf(code))}
-            >
-              <span className={styles.pair}>
-                <span>{code}</span>
-                <span aria-hidden="true">—</span>
-                <strong>{plain}</strong>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
       <p className={styles.srOnly} role="status">
         {solved ? `Solved: ${decode(cipher, guesses)}` : missed ? "Not yet" : ""}
       </p>
 
-      {!solved && (
-        <div className={styles.dock}>
-          <p className={styles.message} role="status">
-            {message}
-          </p>
-          <div className={styles.bar}>
-            <div className={styles.slider} data-left={more.left} data-right={more.right}>
-              <div className={styles.letters} ref={letters} onScroll={measure}>
-                {ALPHABET.map((letter) => {
-                  const code = codeFor[letter];
-                  return (
-                    <button
-                      type="button"
-                      className={styles.key}
-                      key={letter}
-                      aria-label={code ? `${letter}, used for code letter ${code}` : letter}
-                      data-here={guesses[selected] === letter}
-                      data-clue={code === clue.cipher}
-                      disabled={letter === selected || letter === clue.plain}
-                      onClick={() => type(letter)}
-                    >
-                      {letter}
-                      {code && (
-                        <span className={styles.used} aria-hidden="true">
-                          {code}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+      <div className={styles.dock}>
+        {/* The key, unrolled: every code letter has a fixed spot, yours goes under it. */}
+        <ul className={styles.matches} aria-label="Letter matches">
+          {ALPHABET.map((code) => {
+            const plain = guesses[code];
+            const used = cipher.includes(code);
+            return (
+              <li key={code}>
+                <button
+                  type="button"
+                  className={styles.match}
+                  disabled={solved || !used}
+                  data-used={used}
+                  data-same={!solved && code === selected}
+                  data-clue={code === clue.cipher}
+                  aria-label={`Code letter ${code}, ${plain ? `set to ${plain}` : used ? "blank" : "not in this puzzle"}`}
+                  onClick={() => setCursor(chars.indexOf(code))}
+                >
+                  <span>{code}</span>
+                  <strong>{plain}</strong>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {!solved && (
+          <>
+            <p className={styles.message} role="status">
+              {message}
+            </p>
+            <div className={styles.bar}>
+              <div className={styles.slider} data-left={more.left} data-right={more.right}>
+                <div className={styles.letters} ref={letters} onScroll={measure}>
+                  {ALPHABET.map((letter) => {
+                    const code = codeFor[letter];
+                    return (
+                      <button
+                        type="button"
+                        className={styles.key}
+                        key={letter}
+                        aria-label={code ? `${letter}, used for code letter ${code}` : letter}
+                        data-here={guesses[selected] === letter}
+                        data-clue={code === clue.cipher}
+                        disabled={letter === selected || letter === clue.plain}
+                        onClick={() => type(letter)}
+                      >
+                        {letter}
+                        {code && (
+                          <span className={styles.used} aria-hidden="true">
+                            {code}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+              <button
+                type="button"
+                className={styles.erase}
+                aria-label="Delete letter"
+                disabled={!guesses[selected] || selected === clue.cipher}
+                onClick={erase}
+              >
+                <Delete aria-hidden="true" size={20} />
+              </button>
             </div>
-            <button
-              type="button"
-              className={styles.erase}
-              aria-label="Delete letter"
-              disabled={!guesses[selected] || selected === clue.cipher}
-              onClick={erase}
-            >
-              <Delete aria-hidden="true" size={20} />
-            </button>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </main>
   );
 }

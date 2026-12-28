@@ -4,17 +4,21 @@
   display: flex;
   width: 100%;
   max-width: 32rem;
+  /* Fills the screen under the header, so the dock can rest on the bottom. */
+  flex: 1 0 auto;
   flex-direction: column;
   gap: calc(var(--spacing) * 4);
-  padding: 0 calc(var(--spacing) * 4) calc(var(--game-safe-bottom) + calc(var(--spacing) * 4));
+  padding: 0 calc(var(--spacing) * 4);
 }
 
 .puzzle {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
-  margin: calc(var(--spacing) * 3) 0 0;
+  /* Lines open up as the screen gets taller. */
+  gap: clamp(0.75rem, 2.2dvh, 1.5rem) calc(var(--spacing) * 4);
+  /* Sits midway between the header and the dock; tops out when there's no room. */
+  margin: auto 0;
   font-family: Georgia, "Times New Roman", serif;
 }
 
@@ -96,113 +100,122 @@
 }
 
 /*
- * The scratchpad: a slip torn off a notepad, pairs written down it in the order
- * you work them out. It keeps its paper colours in either theme.
+ * The scratchpad: a paper slip with the alphabet unrolled in two rows. It keeps
+ * its paper colours in either theme.
  */
 .matches {
-  --row: 2.125rem;
   --ink: #1f2a56;
   --red: #b3372f;
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(5, var(--row));
-  grid-auto-columns: minmax(0, 3.75rem);
-  column-gap: var(--spacing);
-  margin: var(--spacing) calc(var(--spacing) * 1.5) 0;
-  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  row-gap: calc(var(--spacing) * 2);
+  margin: 0;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 1.5);
   border-radius: 3px;
   background: #efe9d8;
   box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
   color: var(--ink);
   list-style: none;
   font-family: Caveat, "Bradley Hand", cursive;
-  rotate: -1.2deg;
+  rotate: -0.6deg;
 }
 
 .match {
-  display: grid;
+  position: relative;
+  display: flex;
   width: 100%;
-  height: 100%;
-  place-items: center;
+  flex-direction: column;
+  align-items: stretch;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 1.3rem;
+  font-size: 1.05rem;
+  line-height: 1.25rem;
   cursor: pointer;
   touch-action: manipulation;
-}
-
-/* Hugs the writing, so the red circle lands round it and not round the cell. */
-.pair {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 0.25rem;
-  line-height: 1;
 }
 
 .match:disabled {
   cursor: default;
 }
 
-.match strong {
-  font-size: 1.65rem;
-  line-height: 1;
+.match[data-used="false"] {
+  opacity: 0.28;
 }
 
-/* Drawn outside the writing: the hand leans right, so it needs more room there. */
-.match[data-same="true"] .pair::after {
-  position: absolute;
-  inset: -0.2em -0.5em -0.15em -0.35em;
-  border: 2px solid var(--red);
-  /* Uneven corners, so circling a pair looks drawn by hand. */
-  border-radius: 45% 55% 48% 52% / 55% 50% 50% 45%;
-  content: "";
-  pointer-events: none;
+/* A ruled line to write on, running the width of the row. */
+.match strong {
+  height: 1.875rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  font-size: 1.6rem;
+  line-height: 1.875rem;
 }
 
 .match[data-clue="true"] strong {
   color: var(--red);
 }
 
-.dock {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 1.5);
-  min-width: 0;
+.match[data-same="true"]::after {
+  position: absolute;
+  inset: -0.2rem -0.1rem;
+  border: 2px solid var(--red);
+  /* Uneven corners, so circling a letter looks drawn by hand. */
+  border-radius: 45% 55% 48% 52% / 35% 30% 32% 28%;
+  content: "";
+  pointer-events: none;
 }
 
-/* On a phone the letters are pinned where the thumb is. */
-@media (max-width: 40rem) {
+/* Notepad and letters stay on the bottom edge; a long puzzle scrolls behind them. */
+.dock {
+  position: sticky;
+  z-index: 40;
+  bottom: 0;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  /* Clear air between the slip and the letter slider. */
+  gap: calc(var(--spacing) * 5);
+  margin: 0 calc(var(--spacing) * -2);
+  background: var(--color-surface-page);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2)
+    calc(var(--game-safe-bottom) + calc(var(--spacing) * 2));
+}
+
+/* Short screens: close everything up so the puzzle keeps most of the height. */
+@media (max-height: 43rem) {
   .shell {
-    padding-bottom: calc(var(--game-safe-bottom) + 5rem);
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .puzzle {
+    gap: var(--spacing) calc(var(--spacing) * 3);
+  }
+
+  .cell {
+    width: 1.25rem;
+  }
+
+  .plain,
+  .mark span {
+    height: 1.375rem;
+    font-size: 1.1rem;
+    line-height: 1.375rem;
+  }
+
+  .code {
+    font-size: 0.75rem;
+    line-height: 1rem;
   }
 
   .dock {
-    position: fixed;
-    z-index: 40;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    border-top: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
-    background: var(--color-surface-page);
-    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2)
-      calc(var(--game-safe-bottom) + calc(var(--spacing) * 2));
-  }
-}
-
-/* Short phones: close the lines up so the whole list clears the slider. */
-@media (max-width: 40rem) and (max-height: 43rem) {
-  .puzzle {
-    row-gap: var(--spacing);
-    margin-top: 0;
+    gap: calc(var(--spacing) * 3);
   }
 
   .matches {
-    --row: 1.75rem;
-    padding-top: calc(var(--spacing) * 2);
+    row-gap: var(--spacing);
+    padding-block: var(--spacing);
   }
 }
 
