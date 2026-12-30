@@ -1,6 +1,6 @@
 import { History as HistoryIcon, LogIn, Menu, Settings } from "lucide-react";
 import type { MouseEvent } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { BRAND_NAME } from "~/config/brand";
 import { cn } from "~/lib/cn";
@@ -35,6 +35,14 @@ function closeOnNavigate(event: MouseEvent<HTMLElement>) {
   if ((event.target as Element).closest("a")) event.currentTarget.closest("dialog")?.close();
 }
 
+/** The width of each page's content, inside its side padding, so the header lines up. */
+function pageColumn(pathname: string) {
+  const section = pathname.split("/")[1];
+  // The header already pads 1rem a side; admin pads more from `sm` up.
+  if (section === "admin") return "max-w-[78rem] sm:px-2 lg:px-4";
+  return "max-w-[30rem]";
+}
+
 /**
  * The header: menu icon, logo and game name, with everything else in a drawer behind them.
  */
@@ -48,14 +56,11 @@ export function MobileMenu({
   score,
 }: MobileMenuProps) {
   const currentName = games.find((game) => game.slug === currentSlug)?.name;
+  const column = pageColumn(useLocation().pathname);
 
   return (
     <div
-      // Lines up with the board's column on a wide screen.
-      className={cn(
-        styles.bar,
-        "mx-auto flex w-full max-w-[30rem] items-center justify-between gap-2",
-      )}
+      className={cn(styles.bar, "mx-auto flex w-full items-center justify-between gap-2", column)}
     >
       <Sheet>
         <SheetTrigger
