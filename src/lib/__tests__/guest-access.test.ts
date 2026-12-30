@@ -28,4 +28,17 @@ describe("isOpenToGuests", () => {
     expect(await open("2026-12-17")).toBe(true);
     expect(await open("2026-12-16")).toBe(false);
   });
+
+  it("isn't fooled by an old puzzle that was made last", async () => {
+    await seedGameWithPuzzles(["2026-12-20", "2026-12-01"]);
+
+    expect(await open("2026-12-01")).toBe(false);
+  });
+
+  it("judges the puzzle that would be graded, not the date asked for", async () => {
+    await seedGameWithPuzzles(["2026-12-20", "2026-12-18"]);
+
+    // No puzzle on the 19th, so a guess for it would grade the 18th.
+    expect(await open("2026-12-19")).toBe(false);
+  });
 });
