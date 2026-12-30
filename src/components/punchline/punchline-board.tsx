@@ -276,6 +276,7 @@ export function PunchlineBoard({
         {solved && (
           <div className={finish.finish}>
             <ShareButton
+              label={isToday ? undefined : "Share"}
               text={() =>
                 buildPunchlineShareText({ dateKey, changes: state.changes }, window.location.origin)
               }

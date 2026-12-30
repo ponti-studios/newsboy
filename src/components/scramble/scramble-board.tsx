@@ -421,20 +421,6 @@ export function ScrambleBoard({
         <p className={styles.message} role="status">
           {message}
         </p>
-        {state.solved && (
-          <div className={finish.finish}>
-            <ShareButton
-              text={() =>
-                buildScrambleShareText(
-                  { dateKey, number, misses: state.misses },
-                  isToday,
-                  window.location.origin,
-                )
-              }
-            />
-            {isToday && <NextUp current="scramble" />}
-          </div>
-        )}
         {!state.solved ? (
           <div className={styles.tray} ref={tray}>
             {/* The final answer has nothing to shuffle; hold the spot so the keys stay put. */}
@@ -471,12 +457,29 @@ export function ScrambleBoard({
               <Delete aria-hidden="true" size={20} />
             </button>
           </div>
-        ) : number < SCRAMBLES_PER_DAY ? (
-          <Link to={`?n=${number + 1}`} viewTransition className={styles.next}>
-            Next Hot Type
-          </Link>
         ) : (
-          <p className={styles.done}>That&apos;s all {SCRAMBLES_PER_DAY}. More tomorrow.</p>
+          <>
+            {number === SCRAMBLES_PER_DAY && (
+              <p className={styles.done}>That&apos;s all {SCRAMBLES_PER_DAY}. More tomorrow.</p>
+            )}
+            <div className={finish.finish}>
+              <ShareButton
+                text={() =>
+                  buildScrambleShareText(
+                    { dateKey, number, misses: state.misses },
+                    isToday,
+                    window.location.origin,
+                  )
+                }
+              />
+              {isToday && <NextUp current="scramble" quiet={number < SCRAMBLES_PER_DAY} />}
+              {number < SCRAMBLES_PER_DAY && (
+                <Link to={`?n=${number + 1}`} viewTransition className={finish.primary}>
+                  Next Hot Type
+                </Link>
+              )}
+            </div>
+          </>
         )}
       </div>
     </main>

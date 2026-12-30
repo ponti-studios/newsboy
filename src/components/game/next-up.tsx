@@ -7,8 +7,15 @@ import { markScoopDone, nextStory, type EditionStory } from "../../lib/player/ed
 import { getDateKey } from "../../lib/puzzle/date";
 import styles from "./finish.module.css";
 
-/** The nudge after finishing one of today's games. */
-export function NextUp({ current }: { current: EditionStory["game"] }) {
+/** The way on after finishing one of today's games. */
+export function NextUp({
+  current,
+  quiet = false,
+}: {
+  current: EditionStory["game"];
+  /** A text link, for when something else is the main button. */
+  quiet?: boolean;
+}) {
   // Read after mount: only the browser knows what's been played.
   const [next, setNext] = useState<ReturnType<typeof nextStory> | undefined>();
   useEffect(() => {
@@ -24,8 +31,12 @@ export function NextUp({ current }: { current: EditionStory["game"] }) {
 
   if (next === undefined) return null;
   return (
-    <Link to={next?.to ?? "/today"} className={styles.next} data-testid="next-up">
-      {next ? `Next up: ${next.name}` : "Read today's edition"}
+    <Link
+      to={next?.to ?? "/today"}
+      className={quiet ? styles.quiet : styles.primary}
+      data-testid="next-up"
+    >
+      {next ? next.name : "Today's Edition"}
       <ArrowRight aria-hidden="true" size={16} />
     </Link>
   );

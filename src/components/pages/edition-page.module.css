@@ -95,3 +95,10 @@
   display: flex;
   justify-content: center;
 }
+
+/* The one thing to do here, so it wears a border. */
+.actions button {
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
+  color: var(--text-primary);
+}
