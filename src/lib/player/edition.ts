@@ -38,14 +38,15 @@ export function punchlineChanges(dateKey: string): number | null {
 }
 
 /** Fills in what only this device knows. Safe to call in the browser only. */
-export function withLocalEdition(source: EditionSource): EditionSource {
+export function withLocalEdition(source: EditionSource, signedIn: boolean): EditionSource {
   const { todayKey } = source;
   return {
     todayKey,
     scoops: source.scoops.map((scoop) => {
+      // A signed-in board shows the account's guesses, never ones left here signed out.
+      if (signedIn) return scoop;
       const { guesses } = loadLocalGame(scoop.slug, scoop.dateKey);
-      // The account's copy wins when it's further along.
-      if (guesses.length <= scoop.guesses) return scoop;
+      if (guesses.length === 0) return scoop;
       const status = deriveGameStatus(guesses);
       return {
         ...scoop,
@@ -117,6 +118,17 @@ export function editionStories(
   ];
 }
 
+const scoopMarker = (todayKey: string) => `newsboy:scoop-done:${todayKey}`;
+
+/** A signed-in Scoop isn't saved on the device, so leave a note that it's finished. */
+export function markScoopDone(todayKey: string): void {
+  try {
+    window.localStorage.setItem(scoopMarker(todayKey), "1");
+  } catch {
+    // Storage denied: the nudge may offer Scoop again, which is harmless.
+  }
+}
+
 /**
  * Where to send someone who just finished a game: the next one this device
  * hasn't, or null when the edition is complete.
@@ -126,12 +138,15 @@ export function nextStory(
   todayKey: string,
   scoopSlug: string,
 ): { name: string; to: string } | null {
-  const scoopDone = Object.keys(window.localStorage).some((key) => {
-    if (!key.startsWith(STORAGE_PREFIX) || !key.endsWith(`:${todayKey}`)) return false;
-    const slug = key.slice(STORAGE_PREFIX.length, -todayKey.length - 1);
-    const { guesses } = loadLocalGame(slug, todayKey);
-    return guesses.length > 0 && deriveGameStatus(guesses) !== "playing";
-  });
+  const marked = window.localStorage.getItem(scoopMarker(todayKey)) !== null;
+  const scoopDone =
+    marked ||
+    Object.keys(window.localStorage).some((key) => {
+      if (!key.startsWith(STORAGE_PREFIX) || !key.endsWith(`:${todayKey}`)) return false;
+      const slug = key.slice(STORAGE_PREFIX.length, -todayKey.length - 1);
+      const { guesses } = loadLocalGame(slug, todayKey);
+      return guesses.length > 0 && deriveGameStatus(guesses) !== "playing";
+    });
   const scrambleDone = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => i + 1).some(
     (n) => localScrambleStatus(todayKey, n) === "solved",
   );

@@ -432,7 +432,7 @@ export function ScrambleBoard({
                 )
               }
             />
-            {isToday && <NextUp current="scramble" todayKey={dateKey} />}
+            {isToday && <NextUp current="scramble" />}
           </div>
         )}
         {!state.solved ? (

@@ -141,7 +141,7 @@ export function GameBoard({
 
       {isToday && game.isGameOver && (
         <div className={finish.finish}>
-          <NextUp current="scoop" todayKey={puzzle.dateKey} />
+          <NextUp current="scoop" />
         </div>
       )}
 

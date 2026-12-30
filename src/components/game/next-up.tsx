@@ -3,18 +3,24 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { DEFAULT_GAME_SLUG } from "../../lib/generation/catalog";
-import { nextStory, type EditionStory } from "../../lib/player/edition";
+import { markScoopDone, nextStory, type EditionStory } from "../../lib/player/edition";
+import { getDateKey } from "../../lib/puzzle/date";
 import styles from "./finish.module.css";
 
 /** The nudge after finishing one of today's games. */
-export function NextUp({ current, todayKey }: { current: EditionStory["game"]; todayKey: string }) {
+export function NextUp({ current }: { current: EditionStory["game"] }) {
   // Read after mount: only the browser knows what's been played.
   const [next, setNext] = useState<ReturnType<typeof nextStory> | undefined>();
   useEffect(() => {
     // A tick later, so the board that was just finished has saved itself.
-    const timer = window.setTimeout(() => setNext(nextStory(current, todayKey, DEFAULT_GAME_SLUG)));
+    const timer = window.setTimeout(() => {
+      // The player's own today: a stand-in Scoop carries an older date.
+      const todayKey = getDateKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+      if (current === "scoop") markScoopDone(todayKey);
+      setNext(nextStory(current, todayKey, DEFAULT_GAME_SLUG));
+    });
     return () => window.clearTimeout(timer);
-  }, [current, todayKey]);
+  }, [current]);
 
   if (next === undefined) return null;
   return (

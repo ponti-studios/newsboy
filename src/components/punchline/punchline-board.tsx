@@ -280,7 +280,7 @@ export function PunchlineBoard({
                 buildPunchlineShareText({ dateKey, changes: state.changes }, window.location.origin)
               }
             />
-            {isToday && <NextUp current="punchline" todayKey={dateKey} />}
+            {isToday && <NextUp current="punchline" />}
           </div>
         )}
         {!solved && (

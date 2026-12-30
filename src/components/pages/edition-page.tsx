@@ -35,8 +35,11 @@ export function EditionPageView({
   // Null until the browser has had its say, so nothing flashes "not played".
   const [stories, setStories] = useState<ReturnType<typeof editionStories> | null>(null);
   useEffect(
-    () => setStories(editionStories(withLocalEdition(source), punchlineChanges(source.todayKey))),
-    [source],
+    () =>
+      setStories(
+        editionStories(withLocalEdition(source, signedIn), punchlineChanges(source.todayKey)),
+      ),
+    [source, signedIn],
   );
 
   const done = stories?.filter((story) => story.done) ?? [];

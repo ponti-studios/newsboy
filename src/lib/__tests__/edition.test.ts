@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { editionStories, type EditionSource } from "../player/edition";
+import {
+  editionStories,
+  markScoopDone,
+  nextStory,
+  withLocalEdition,
+  type EditionSource,
+} from "../player/edition";
 import {
   buildEditionShareText,
   buildPunchlineShareText,
@@ -64,5 +70,42 @@ describe("share text", () => {
     expect(
       buildEditionShareText({ dateKey: "2026-12-30", lines: ["a"], streak: 4 }, origin),
     ).toContain("🔥 4 days in a row\n\nhttps://newsboy.example/today?src=share");
+  });
+});
+
+describe("what this device adds", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const store = (entries: Record<string, string> = {}) => {
+    const localStorage = Object.assign(entries, {
+      getItem: (key: string) => entries[key] ?? null,
+      setItem: (key: string, value: string) => void (entries[key] = value),
+    });
+    for (const method of ["getItem", "setItem"]) {
+      Object.defineProperty(localStorage, method, { enumerable: false });
+    }
+    vi.stubGlobal("window", { localStorage });
+  };
+  const miss = { word: "CRANE", states: Array(5).fill("absent") };
+
+  it("never lets signed-out guesses overwrite the account's solve", () => {
+    store({
+      "newsboy:game:reality:2026-12-30": JSON.stringify({ guesses: Array(6).fill(miss) }),
+    });
+    const account: EditionSource = {
+      ...fresh,
+      scoops: [{ ...scoop, status: "solved", guesses: 2 }],
+    };
+
+    expect(withLocalEdition(account, true).scoops).toEqual(account.scoops);
+  });
+
+  it("stops offering a signed-in Scoop once it's marked finished", () => {
+    store();
+    expect(nextStory("punchline", "2026-12-30", "reality")?.name).toBe("Scoop");
+
+    markScoopDone("2026-12-30");
+
+    expect(nextStory("punchline", "2026-12-30", "reality")?.name).toBe("Hot Type");
   });
 });
