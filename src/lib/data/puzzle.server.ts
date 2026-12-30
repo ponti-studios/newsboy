@@ -1,6 +1,6 @@
 import { createLogger } from "../logger.server";
 import type { HominemUser } from "../infrastructure/hominem-auth";
-import { addDaysToDateKey, getDateKey } from "../puzzle/date";
+import { addDaysToDateKey, getDateKey, isRecentDateKey } from "../puzzle/date";
 import {
   evaluateGuess,
   GAME_ANSWER_LENGTH,
@@ -135,6 +135,33 @@ async function resolveActivePuzzle(
     "puzzle loaded",
   );
   return { gameId, puzzle, isFallback: puzzle.dateUtc !== dateKey, topic: game.name };
+}
+
+/**
+ * Whether a signed-out visitor may guess this date. What counts is the puzzle
+ * that would be graded: today's or yesterday's, or the older one standing in on
+ * today's board when today's never got made.
+ */
+export async function isOpenToGuests(
+  dateKey: string,
+  timeZone: string,
+  gameSlug: string,
+): Promise<boolean> {
+  const target = await loadGuessTarget((await requireGame(gameSlug)).id, dateKey);
+  // Nothing to grade, so nothing to protect: let the grader say so.
+  if (!target) return true;
+  const now = new Date();
+  if (isRecentDateKey(target.dateUtc, getDateKey(now, timeZone))) return true;
+  const active = await resolveActivePuzzle(now, timeZone, gameSlug);
+  return active?.puzzle.dateUtc === target.dateUtc;
+}
+
+/** The puzzle a guess for this date is graded against, allowing for midnight rollover. */
+async function loadGuessTarget(gameId: number, dateKey: string): Promise<PuzzleRecord | null> {
+  const exact = await loadPuzzleForDate(gameId, dateKey);
+  if (exact) return exact;
+  const previous = addDaysToDateKey(dateKey, -1);
+  return previous ? loadPuzzleForDate(gameId, previous) : null;
 }
 
 export async function loadActivePublicPuzzle(
@@ -275,20 +302,13 @@ export async function evaluateGuessServer(
     return { valid: false, word, reason: "wrong-length" };
   }
 
-  // Try exact dateKey, then previous day as grace period for midnight-rollover games
   const gameId = (await requireGame(gameSlug)).id;
-  let puzzle = await loadPuzzleForDate(gameId, dateKey);
-  if (!puzzle) {
-    const prevDateKey = addDaysToDateKey(dateKey, -1);
-    if (prevDateKey) {
-      puzzle = await loadPuzzleForDate(gameId, prevDateKey);
-      if (puzzle) {
-        childLogger.info(
-          { event: "[GUESS_GRACE_PERIOD_ACCEPTED]", acceptedDateKey: prevDateKey, word },
-          "guess accepted via previous-day grace period",
-        );
-      }
-    }
+  const puzzle = await loadGuessTarget(gameId, dateKey);
+  if (puzzle && puzzle.dateUtc !== dateKey) {
+    childLogger.info(
+      { event: "[GUESS_GRACE_PERIOD_ACCEPTED]", acceptedDateKey: puzzle.dateUtc, word },
+      "guess accepted via previous-day grace period",
+    );
   }
 
   if (!puzzle) {

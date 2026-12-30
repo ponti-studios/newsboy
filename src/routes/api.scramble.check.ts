@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from "react-router";
 import { z } from "zod";
 
 import { recordScrambleGuess } from "../lib/data/player-score.server";
-import { getDateKey } from "../lib/puzzle/date";
+import { getDateKey, isRecentDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { SCRAMBLES_PER_DAY } from "../lib/scramble/rules";
 import {
@@ -43,6 +43,9 @@ export async function action({ request }: ActionFunctionArgs) {
   const todayKey = getDateKey(new Date(), resolveTimeZone(request.headers.get("Cookie")));
   if (!parsed.success || !isPlayableDate(parsed.data.dateKey, todayKey)) {
     return Response.json({ error: "Invalid scramble payload" }, { status: 400 });
+  }
+  if (!isRecentDateKey(parsed.data.dateKey, todayKey) && !(await getGameUser(request))) {
+    return Response.json({ error: "Sign in to play back issues" }, { status: 401 });
   }
   // A page left open from when there were more a day: 409 tells it to reload.
   if (parsed.data.number > SCRAMBLES_PER_DAY) {

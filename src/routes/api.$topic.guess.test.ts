@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { getGameUserMock, evaluateGuessServerMock } = vi.hoisted(() => ({
+const { getGameUserMock, evaluateGuessServerMock, isOpenToGuestsMock } = vi.hoisted(() => ({
+  isOpenToGuestsMock: vi.fn(async () => true),
   getGameUserMock: vi.fn(),
   evaluateGuessServerMock: vi.fn(),
 }));
@@ -11,6 +12,7 @@ vi.mock("../server/auth", () => ({
 
 vi.mock("../lib/data/puzzle.server", () => ({
   evaluateGuessServer: evaluateGuessServerMock,
+  isOpenToGuests: isOpenToGuestsMock,
 }));
 
 async function importAction() {
@@ -104,5 +106,22 @@ describe("api.$topic.guess action", () => {
       [],
       "reality",
     );
+  });
+
+  it("asks a signed-out visitor to sign in for a back issue", async () => {
+    getGameUserMock.mockResolvedValueOnce(null);
+    isOpenToGuestsMock.mockResolvedValueOnce(false);
+    evaluateGuessServerMock.mockClear();
+
+    const action = await importAction();
+    const response = await action({
+      request: postRequest({ dateKey: "2026-05-01", word: "abcde" }),
+      params: { topic: "reality" },
+      context: {} as never,
+    } as never);
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ reason: "sign-in-required" });
+    expect(evaluateGuessServerMock).not.toHaveBeenCalled();
   });
 });

@@ -41,7 +41,8 @@ type GuessRejectReason =
   | "wrong-length"
   | "already-guessed"
   | "rate-limited"
-  | "game-over";
+  | "game-over"
+  | "sign-in-required";
 
 export interface GameGuessResult {
   valid: boolean;

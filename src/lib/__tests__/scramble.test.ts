@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { action } from "../../routes/api.scramble.check";
 import {
@@ -11,6 +11,9 @@ import {
 import { SCRAMBLE_PUZZLES } from "../scramble/puzzles.server";
 import { takeAvailable, usedTiles } from "../scramble/play";
 import { extractLetters, SCRAMBLES_PER_DAY } from "../scramble/rules";
+
+// A back issue only answers to someone with an account.
+vi.mock("../../server/auth", () => ({ getGameUser: async () => ({ id: "user-1" }) }));
 
 const letters = (word: string) => [...word].sort().join("");
 const dictionary = readFileSync(new URL("../../data/words/5.txt", import.meta.url), "utf-8")
