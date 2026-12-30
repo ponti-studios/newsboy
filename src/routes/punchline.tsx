@@ -2,9 +2,12 @@ import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-ro
 
 import { PunchlineBoard } from "../components/punchline/punchline-board";
 import { useTimeZone } from "../hooks/use-timezone";
+import { requirePastWordPuzzle } from "../lib/data/past-word-puzzle.server";
+import { loadPunchlineAccount } from "../lib/data/puzzle-progress.server";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { loadPunchline, toPublicPunchline } from "../lib/punchline/game.server";
+import { getGameUser } from "../server/auth";
 
 // The notepad's handwriting: only the capitals and the dash, so it's a tiny file.
 export const links = () => [
@@ -14,14 +17,25 @@ export const links = () => [
   },
 ];
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, params }: LoaderFunctionArgs) {
   const timeZone = resolveTimeZone(request.headers.get("Cookie"));
-  const dateKey = getDateKey(new Date(), timeZone);
-  return { puzzle: toPublicPunchline(dateKey, await loadPunchline(dateKey)) };
+  const todayKey = getDateKey(new Date(), timeZone);
+  const dateKey = params.dateKey ?? todayKey;
+  if (dateKey !== todayKey) {
+    await requirePastWordPuzzle(request, "punchline", dateKey, 1, todayKey);
+  }
+  const puzzle = await loadPunchline(dateKey);
+  const user = await getGameUser(request);
+  // A board that can't be restored is still a board you can play.
+  const account =
+    user && puzzle.rowId !== null
+      ? await loadPunchlineAccount(user.id, puzzle.rowId, puzzle).catch(() => null)
+      : null;
+  return { puzzle: toPublicPunchline(dateKey, puzzle), account, signedIn: user !== null };
 }
 
 export default function PunchlineRoute() {
-  const { puzzle } = useLoaderData<typeof loader>();
+  const { puzzle, account, signedIn } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
 
   useTimeZone(revalidator.revalidate);
@@ -30,6 +44,8 @@ export default function PunchlineRoute() {
     <PunchlineBoard
       key={`${puzzle.dateKey}:${puzzle.id}`}
       puzzle={puzzle}
+      account={account}
+      signedIn={signedIn}
       // Picks up the new streak and score in the header.
       onSolved={() => void revalidator.revalidate()}
     />

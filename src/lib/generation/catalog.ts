@@ -71,9 +71,8 @@ export const GAME_CATALOG = [
 export const RETIRED_TOPIC_SLUGS: readonly string[] = ["page-six", "tmz"];
 
 /**
- * One emoji per topic, shared by the share text and the week-streak grid so
- * a topic reads the same everywhere. Keyed by slug rather than derived from
- * GAME_CATALOG because history rows can reference retired topics (e.g.
+ * One emoji per topic for the share text. Keyed by slug rather than derived
+ * from GAME_CATALOG because old puzzles can belong to retired topics (e.g.
  * "markets", "culture") that are no longer in the active catalog.
  */
 export const TOPIC_EMOJI: Readonly<Record<string, string>> = {

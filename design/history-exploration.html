@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Newsboy history mock</title>
+<style>
+  :root { --page: #f7f1e1; --card: #fffdf7; --ink: #11110f; --muted: #6b6558; --line: #ded8c8; --done: #2f7d4f; --part: #c78a12; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
+  main { max-width: 32rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1.25rem; }
+  h1, h2 { font-family: Georgia, serif; margin: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  .month { display: flex; align-items: center; justify-content: space-between; }
+  .month button { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
+  button:disabled { opacity: .25; cursor: default; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .cal small { color: var(--muted); font-size: 11px; padding-bottom: .25rem; }
+  .day { height: 3rem; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .day[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .dots { display: flex; gap: 3px; height: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; opacity: .45; }
+  .dot.done { background: var(--done); border-color: var(--done); opacity: 1; }
+  .dot.part { background: var(--part); border-color: var(--part); opacity: 1; }
+  .group { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  .game { padding: .875rem 1rem; display: grid; gap: .625rem; }
+  .game + .game { border-top: 1px solid var(--line); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .head span { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { min-width: 2.5rem; min-height: 2.5rem; padding: 0 .75rem; border-radius: 999px; background: #ebe5d3; }
+  .chips.nums { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .chips.nums .chip { min-width: 0; padding: 0; }
+  .chip.done { background: var(--done); color: #fff; }
+  .chip.part { background: var(--part); color: #fff; }
+  #toast { text-align: center; color: var(--muted); font-size: 13px; min-height: 1.4em; }
+</style>
+<main>
+  <div class="month">
+    <button id="prev" aria-label="Previous month">‹</button>
+    <h1 id="title"></h1>
+    <button id="next" aria-label="Next month">›</button>
+  </div>
+  <div class="cal" id="cal"></div>
+  <h2 id="day"></h2>
+  <div class="group" id="games"></div>
+  <div id="toast"></div>
+</main>
+<script>
+  // Made-up progress. The dots are Scoop, Hot Type, Punchline, in that order.
+  const topics = ["Business", "Health", "Politics", "Reality TV", "Science", "Sports", "Tech", "World"];
+  const today = new Date(2026, 11, 29), first = new Date(2026, 10, 1);
+  let month = 11, picked = today;
+  const state = (d, n) => { const x = (d.getDate() * 7 + d.getMonth() * 3 + n * 5) % 11; return d >= today ? "" : x < 4 ? "done" : x === 4 ? "part" : ""; };
+  const sum = (list) => list.every((s) => s === "done") ? "done" : list.some(Boolean) ? "part" : "";
+  const scoop = (d) => topics.map((_, i) => state(d, i));
+  const hot = (d) => Array.from({ length: 10 }, (_, i) => state(d, i + 3));
+  const el = (id) => document.getElementById(id);
+  function render() {
+    el("title").textContent = new Date(2026, month).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    el("prev").disabled = month === 10;
+    el("next").disabled = month === 11;
+    let html = ["M", "T", "W", "T", "F", "S", "S"].map((d) => `<small>${d}</small>`).join("");
+    html += "<span></span>".repeat((new Date(2026, month, 1).getDay() + 6) % 7);
+    const days = new Date(2026, month + 1, 0).getDate();
+    for (let n = 1; n <= days; n++) {
+      const d = new Date(2026, month, n);
+      const dots = [sum(scoop(d)), sum(hot(d)), state(d, 2)].map((s) => `<i class="dot ${s}"></i>`).join("");
+      html += `<button class="day" data-d="${n}" ${d > today || d < first ? "disabled" : ""} aria-pressed="${+d === +picked}">${n}<span class="dots">${d > today ? "" : dots}</span></button>`;
+    }
+    el("cal").innerHTML = html;
+    el("day").textContent = +picked === +today ? "Today" : picked.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    const count = (l) => `${l.filter((s) => s === "done").length} of ${l.length}`;
+    const chip = (s, label, name) => `<button class="chip ${s}" data-open="${name}">${label}</button>`;
+    const p = state(picked, 2);
+    el("games").innerHTML = `
+      <div class="game"><div class="head"><h2>Scoop</h2><span>${count(scoop(picked))}</span></div>
+        <div class="chips">${scoop(picked).map((s, i) => chip(s, topics[i], "Scoop · " + topics[i])).join("")}</div></div>
+      <div class="game"><div class="head"><h2>Hot Type</h2><span>${count(hot(picked))}</span></div>
+        <div class="chips nums">${hot(picked).map((s, i) => chip(s, i + 1, "Hot Type " + (i + 1))).join("")}</div></div>
+      <div class="game"><div class="head"><h2>Punchline</h2><span>${p === "done" ? "Solved" : ""}</span></div>
+        <div class="chips">${chip(p, p === "done" ? "See it" : p ? "Resume" : "Play", "Punchline")}</div></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "prev") month--;
+    if (b.id === "next") month++;
+    if (b.dataset.d) picked = new Date(2026, month, +b.dataset.d);
+    el("toast").textContent = b.dataset.open ? `Opens ${b.dataset.open}, ${picked.toDateString()}` : "";
+    render();
+  });
+  render();
+</script>

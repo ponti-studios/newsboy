@@ -11,6 +11,8 @@ export interface LocalScrambleState {
   solved: boolean;
   /** Wrong full guesses. */
   misses: number;
+  /** When the player last moved. Missing on boards saved before syncing. */
+  at?: number;
 }
 
 export function emptyScramble(id: string, wordCount: number): LocalScrambleState {
@@ -35,6 +37,13 @@ function read(dateKey: string, number: number): Partial<LocalScrambleState> | nu
   } catch {
     return null;
   }
+}
+
+/** How far this device got with one puzzle, or null if it was never touched. */
+export function localScrambleStatus(dateKey: string, number: number): "solved" | "started" | null {
+  const value = read(dateKey, number);
+  if (value?.solved === true) return "solved";
+  return Array.isArray(value?.words) && value.words.some(Boolean) ? "started" : null;
 }
 
 /** The first of the day's puzzles not yet solved here; the last if all are. */
@@ -64,6 +73,7 @@ export function loadLocalScramble(
     finalAnswer: typeof value.finalAnswer === "string" ? value.finalAnswer : "",
     solved: value.solved === true,
     misses: Number(value.misses) || 0,
+    ...(Number(value.at) > 0 ? { at: Number(value.at) } : {}),
   };
 }
 

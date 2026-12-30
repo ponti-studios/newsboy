@@ -6,6 +6,8 @@ import {
   saveLocalPunchline,
   type LocalPunchline,
 } from "../../lib/punchline/local-punchline";
+import { useProgressSync } from "../../hooks/use-progress-sync";
+import { preferAccount } from "../../lib/player/progress";
 import { assign, decode, isChange, PUNCHLINE_NAME } from "../../lib/punchline/rules";
 import type { PublicPunchline } from "../../lib/punchline/types";
 import { playCue } from "../../lib/scramble/feel";
@@ -17,9 +19,14 @@ const isLetter = (char: string) => /^[A-Z]$/.test(char);
 
 export function PunchlineBoard({
   puzzle,
+  account = null,
+  signedIn = false,
   onSolved,
 }: {
   puzzle: PublicPunchline;
+  /** What the signed-in player's account has for this puzzle. */
+  account?: LocalPunchline | null;
+  signedIn?: boolean;
   onSolved?: () => void;
 }) {
   const { dateKey, id, cipher, clue } = puzzle;
@@ -53,13 +60,16 @@ export function PunchlineBoard({
   };
 
   const update = (next: LocalPunchline) => {
-    live.current = next;
-    setState(next);
+    live.current = { ...next, at: Date.now() };
+    setState(live.current);
   };
 
   useEffect(() => {
-    const saved = loadLocalPunchline(dateKey, id);
-    update({ ...saved, guesses: { ...saved.guesses, ...given } });
+    const local = loadLocalPunchline(dateKey, id);
+    const saved = account && preferAccount(local, account) ? account : local;
+    // Restoring isn't a move, so it keeps the time it was saved.
+    live.current = { ...saved, guesses: { ...saved.guesses, ...given } };
+    setState(live.current);
     setIsLoaded(true);
     // `given` follows from the id.
   }, [dateKey, id]);
@@ -67,6 +77,17 @@ export function PunchlineBoard({
   useEffect(() => {
     if (isLoaded) saveLocalPunchline(dateKey, state);
   }, [dateKey, isLoaded, state]);
+
+  useProgressSync(
+    signedIn && isLoaded && !state.solved
+      ? {
+          game: "punchline",
+          dateKey,
+          progress: { guesses: state.guesses, changes: state.changes, at: state.at },
+        }
+      : null,
+    account?.at ?? 0,
+  );
 
   const { guesses, solved } = state;
   const selected = chars[cursor]!;

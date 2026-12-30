@@ -10,27 +10,41 @@ import {
 
 import { ScrambleBoard } from "../components/scramble/scramble-board";
 import { useTimeZone } from "../hooks/use-timezone";
+import { requirePastWordPuzzle } from "../lib/data/past-word-puzzle.server";
+import { loadScrambleAccount } from "../lib/data/puzzle-progress.server";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { loadScramblePuzzle, toPublicScramble } from "../lib/scramble/game.server";
 import { firstUnsolved } from "../lib/scramble/local-scramble";
 import { SCRAMBLES_PER_DAY } from "../lib/scramble/rules";
+import { getGameUser } from "../server/auth";
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, params }: LoaderFunctionArgs) {
   const timeZone = resolveTimeZone(request.headers.get("Cookie"));
-  const dateKey = getDateKey(new Date(), timeZone);
+  const todayKey = getDateKey(new Date(), timeZone);
+  const dateKey = params.dateKey ?? todayKey;
   const asked = new URL(request.url).searchParams.get("n");
   const number = asked === null ? 1 : Number(asked);
   // A bare visit resumes; a number we don't have shouldn't pose as the first.
   if (!Number.isInteger(number) || number < 1 || number > SCRAMBLES_PER_DAY) {
-    throw redirect("/scramble");
+    throw redirect(params.dateKey ? `/scramble/${params.dateKey}` : "/scramble");
+  }
+  if (dateKey !== todayKey) {
+    await requirePastWordPuzzle(request, "scramble", dateKey, number, todayKey);
   }
   const puzzle = await loadScramblePuzzle(dateKey, number);
-  return { puzzle: toPublicScramble(dateKey, puzzle, number) };
+  const shown = toPublicScramble(dateKey, puzzle, number);
+  const user = await getGameUser(request);
+  // A board that can't be restored is still a board you can play.
+  const account =
+    user && puzzle.rowId !== null
+      ? await loadScrambleAccount(user.id, puzzle.rowId, shown.id, puzzle).catch(() => null)
+      : null;
+  return { puzzle: shown, account, signedIn: user !== null };
 }
 
 export default function ScrambleRoute() {
-  const { puzzle } = useLoaderData<typeof loader>();
+  const { puzzle, account, signedIn } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -48,6 +62,8 @@ export default function ScrambleRoute() {
     <ScrambleBoard
       key={`${puzzle.dateKey}:${puzzle.number}:${puzzle.id}`}
       puzzle={puzzle}
+      account={account}
+      signedIn={signedIn}
       // Picks up the new streak and score in the header.
       onSolved={() => void revalidator.revalidate()}
     />

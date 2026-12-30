@@ -5,10 +5,10 @@ import styles from "../components/pages/date-page.module.css";
 import { Button, Card, CardContent } from "../components/primitives";
 import { BRAND_NAME } from "../config/brand";
 import { getGameBySlug } from "../lib/data/games.server";
-import { loadGuestPuzzleHistoryPreview, loadPlayerStats } from "../lib/data/history.server";
+import { loadPlayerStats } from "../lib/data/history.server";
 import { loadPuzzleForSpecificDate } from "../lib/data/puzzle.server";
 import { RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
-import { isDateKey } from "../lib/puzzle/date";
+import { addDaysToDateKey, getDateKey, isDateKey } from "../lib/puzzle/date";
 import { getGameUser, loginUrl } from "../server/auth";
 
 import { resolveTimeZone } from "../lib/puzzle/timezone";
@@ -26,20 +26,18 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   }
 
   const user = await getGameUser(request);
-  const [envelope, guestPreview, stats] = await Promise.all([
+  const timeZone = resolveTimeZone(request.headers.get("Cookie"));
+  const [envelope, stats] = await Promise.all([
     loadPuzzleForSpecificDate(dateKey, user, topic),
-    user ? Promise.resolve([]) : loadGuestPuzzleHistoryPreview(),
-    user
-      ? loadPlayerStats(user.id, resolveTimeZone(request.headers.get("Cookie")))
-      : Promise.resolve(null),
+    user ? loadPlayerStats(user.id, timeZone) : Promise.resolve(null),
   ]);
   if (!envelope) {
     throw new Response(`No ${BRAND_NAME} puzzle found for that date`, { status: 404 });
   }
 
-  const canPlayAsGuest = guestPreview.some(
-    (puzzle) => puzzle.gameSlug === topic && puzzle.dateKey === dateKey,
-  );
+  // Signed out, you get today and yesterday, as with Hot Type and Punchline.
+  const todayKey = getDateKey(new Date(), timeZone);
+  const canPlayAsGuest = dateKey <= todayKey && dateKey >= addDaysToDateKey(todayKey, -1)!;
 
   return {
     ...envelope,
