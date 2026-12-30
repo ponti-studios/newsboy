@@ -12,6 +12,10 @@ import { assign, decode, isChange, PUNCHLINE_NAME } from "../../lib/punchline/ru
 import type { PublicPunchline } from "../../lib/punchline/types";
 import { playCue } from "../../lib/scramble/feel";
 import { burstConfetti } from "../../lib/scramble/motion";
+import finish from "../game/finish.module.css";
+import { NextUp } from "../game/next-up";
+import { ShareButton } from "../game/share-button";
+import { buildPunchlineShareText } from "../../lib/player/share";
 import styles from "./punchline-board.module.css";
 
 const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
@@ -21,12 +25,14 @@ export function PunchlineBoard({
   puzzle,
   account = null,
   signedIn = false,
+  isToday = false,
   onSolved,
 }: {
   puzzle: PublicPunchline;
   /** What the signed-in player's account has for this puzzle. */
   account?: LocalPunchline | null;
   signedIn?: boolean;
+  isToday?: boolean;
   onSolved?: () => void;
 }) {
   const { dateKey, id, cipher, clue } = puzzle;
@@ -267,6 +273,16 @@ export function PunchlineBoard({
             );
           })}
         </ul>
+        {solved && (
+          <div className={finish.finish}>
+            <ShareButton
+              text={() =>
+                buildPunchlineShareText({ dateKey, changes: state.changes }, window.location.origin)
+              }
+            />
+            {isToday && <NextUp current="punchline" todayKey={dateKey} />}
+          </div>
+        )}
         {!solved && (
           <>
             <p className={styles.message} role="status">

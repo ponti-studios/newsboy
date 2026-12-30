@@ -40,6 +40,7 @@ export default [
       route("*", "routes/admin.legacy.ts"),
     ]),
     route("/history", "routes/history.tsx"),
+    route("/today", "routes/today.tsx"),
     route("/scramble/:dateKey?", "routes/scramble.tsx"),
     route("/punchline/:dateKey?", "routes/punchline.tsx"),
     route("/:topic", "routes/topic.tsx"),

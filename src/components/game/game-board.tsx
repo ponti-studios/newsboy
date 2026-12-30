@@ -12,10 +12,12 @@ import {
 import { buildGameShareText } from "../../lib/player/share";
 import type { PuzzleHistoryStats } from "../../lib/puzzle/stats";
 
+import finish from "./finish.module.css";
 import styles from "./game-board.module.css";
 import { GameResult } from "./game-result";
 import { GameTile } from "./game-tile";
 import { GuessGrid } from "./guess-grid";
+import { NextUp } from "./next-up";
 import { useGame } from "../../hooks/use-game";
 import { usePlayerStats } from "../../hooks/use-player-stats";
 import { useShare } from "../../hooks/use-share";
@@ -26,6 +28,8 @@ export interface GameBoardProps {
   initialGuesses: readonly GameGuess[];
   gameSlug: string;
   isSignedIn: boolean;
+  /** Today's board, where finishing nudges on to the next game. */
+  isToday?: boolean;
   /** Signed-in players' streak/win-rate/distribution stats, from the route
    *  loader. `null` for anonymous players — resolved client-side instead. */
   serverStats?: PuzzleHistoryStats | null;
@@ -40,6 +44,7 @@ export function GameBoard({
   initialGuesses,
   gameSlug,
   isSignedIn,
+  isToday = false,
   serverStats = null,
 }: GameBoardProps) {
   const [isOffline, setIsOffline] = useState(false);
@@ -133,6 +138,12 @@ export function GameBoard({
         onCopy={copyStory}
         stats={stats}
       />
+
+      {isToday && game.isGameOver && (
+        <div className={finish.finish}>
+          <NextUp current="scoop" todayKey={puzzle.dateKey} />
+        </div>
+      )}
 
       {!game.isGameOver && (
         <div className={keyboardStyles.keyboardDock}>

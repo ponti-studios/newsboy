@@ -20,6 +20,10 @@ import {
   SCRAMBLES_PER_DAY,
 } from "../../lib/scramble/rules";
 import type { PublicScramblePuzzle, ScrambleSource } from "../../lib/scramble/types";
+import finish from "../game/finish.module.css";
+import { NextUp } from "../game/next-up";
+import { ShareButton } from "../game/share-button";
+import { buildScrambleShareText } from "../../lib/player/share";
 import styles from "./scramble-board.module.css";
 import { Rack, Slots } from "./tile-row";
 
@@ -44,12 +48,14 @@ export function ScrambleBoard({
   puzzle,
   account = null,
   signedIn = false,
+  isToday = false,
   onSolved,
 }: {
   puzzle: PublicScramblePuzzle;
   /** What the signed-in player's account has for this puzzle. */
   account?: LocalScrambleState | null;
   signedIn?: boolean;
+  isToday?: boolean;
   onSolved?: () => void;
 }) {
   const { dateKey, number, id, words, finalLength } = puzzle;
@@ -415,6 +421,20 @@ export function ScrambleBoard({
         <p className={styles.message} role="status">
           {message}
         </p>
+        {state.solved && (
+          <div className={finish.finish}>
+            <ShareButton
+              text={() =>
+                buildScrambleShareText(
+                  { dateKey, number, misses: state.misses },
+                  isToday,
+                  window.location.origin,
+                )
+              }
+            />
+            {isToday && <NextUp current="scramble" todayKey={dateKey} />}
+          </div>
+        )}
         {!state.solved ? (
           <div className={styles.tray} ref={tray}>
             {/* The final answer has nothing to shuffle; hold the spot so the keys stay put. */}
