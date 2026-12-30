@@ -34,7 +34,8 @@ async function check(body: object): Promise<{ correct: boolean; source?: Scrambl
     body: JSON.stringify(body),
   });
   // The date's puzzle was replaced since this page loaded.
-  if (response.status === 409) window.location.reload();
+  // Or this tab has gone stale enough to need an account. Reloading sorts out both.
+  if (response.status === 409 || response.status === 401) window.location.reload();
   if (!response.ok) throw new Error(`Scramble check failed: ${response.status}`);
   return (await response.json()) as { correct: boolean; source?: ScrambleSource };
 }

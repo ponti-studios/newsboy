@@ -1,6 +1,6 @@
 import { createLogger } from "../logger.server";
 import type { HominemUser } from "../infrastructure/hominem-auth";
-import { addDaysToDateKey, getDateKey } from "../puzzle/date";
+import { addDaysToDateKey, getDateKey, isRecentDateKey } from "../puzzle/date";
 import {
   evaluateGuess,
   GAME_ANSWER_LENGTH,
@@ -135,6 +135,21 @@ async function resolveActivePuzzle(
     "puzzle loaded",
   );
   return { gameId, puzzle, isFallback: puzzle.dateUtc !== dateKey, topic: game.name };
+}
+
+/**
+ * Whether a signed-out visitor may guess this date: today, yesterday, or the
+ * older puzzle standing in on today's board when today's never got made.
+ */
+export async function isOpenToGuests(
+  dateKey: string,
+  timeZone: string,
+  gameSlug: string,
+): Promise<boolean> {
+  const todayKey = getDateKey(new Date(), timeZone);
+  if (isRecentDateKey(dateKey, todayKey)) return true;
+  const latest = await loadMostRecentPuzzle((await requireGame(gameSlug)).id, todayKey);
+  return latest?.dateUtc === dateKey;
 }
 
 export async function loadActivePublicPuzzle(

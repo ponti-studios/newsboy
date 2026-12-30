@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from "react-router";
 import { z } from "zod";
 
 import { recordPunchlineSolve, recordPunchlineStart } from "../lib/data/player-score.server";
-import { getDateKey } from "../lib/puzzle/date";
+import { getDateKey, isRecentDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { isSolution, loadPunchline } from "../lib/punchline/game.server";
 import { isPlayableDate } from "../lib/scramble/game.server";
@@ -28,6 +28,9 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   const { dateKey, id, answer, changes } = parsed.data;
+  if (!isRecentDateKey(dateKey, todayKey) && !(await getGameUser(request))) {
+    return Response.json({ error: "Sign in to play back issues" }, { status: 401 });
+  }
   const puzzle = await loadPunchline(dateKey);
   if (puzzle.cipher !== id) {
     return Response.json({ error: "Puzzle changed" }, { status: 409 });

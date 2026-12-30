@@ -61,6 +61,11 @@ export function addDaysToDateKey(value: string, days: number): string | null {
   return getDateKey(date);
 }
 
+/** Today or yesterday: what you can play without an account. */
+export function isRecentDateKey(dateKey: string, todayKey: string): boolean {
+  return dateKey <= todayKey && dateKey >= addDaysToDateKey(todayKey, -1)!;
+}
+
 /** Whole days between two date keys (`toKey` - `fromKey`), or `null` if either is malformed. */
 export function daysBetweenDateKeys(fromKey: string, toKey: string): number | null {
   const from = parseDate(fromKey);

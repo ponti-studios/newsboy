@@ -2,8 +2,9 @@ import type { ActionFunctionArgs } from "react-router";
 import { z } from "zod";
 
 import { createLogger } from "../lib/logger.server";
+import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { getGameUser } from "../server/auth";
-import { evaluateGuessServer } from "../lib/data/puzzle.server";
+import { evaluateGuessServer, isOpenToGuests } from "../lib/data/puzzle.server";
 
 const logger = createLogger({ route: "api.guess" });
 
@@ -71,6 +72,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const parsed = parsedPayload.data;
 
   const user = await getGameUser(request);
+  const timeZone = resolveTimeZone(request.headers.get("Cookie"));
+  if (!user && !(await isOpenToGuests(parsed.dateKey, timeZone, gameSlug))) {
+    return Response.json(
+      { valid: false, word: parsed.word, reason: "sign-in-required" },
+      { status: 401 },
+    );
+  }
   const result = await evaluateGuessServer(
     parsed.dateKey,
     parsed.word,

@@ -7,7 +7,7 @@ import { getGameBySlug } from "../lib/data/games.server";
 import { loadPlayerStats } from "../lib/data/history.server";
 import { loadPuzzleForSpecificDate } from "../lib/data/puzzle.server";
 import { RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
-import { addDaysToDateKey, getDateKey, isDateKey } from "../lib/puzzle/date";
+import { getDateKey, isDateKey, isRecentDateKey } from "../lib/puzzle/date";
 import { getGameUser, loginUrl } from "../server/auth";
 
 import { resolveTimeZone } from "../lib/puzzle/timezone";
@@ -36,7 +36,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
   // Signed out, you get today and yesterday, as with Hot Type and Punchline.
   const todayKey = getDateKey(new Date(), timeZone);
-  const canPlayAsGuest = dateKey <= todayKey && dateKey >= addDaysToDateKey(todayKey, -1)!;
+  const canPlayAsGuest = isRecentDateKey(dateKey, todayKey);
 
   return {
     ...envelope,

@@ -118,7 +118,8 @@ export function PunchlineBoard({
   const check = async (answer: string) => {
     try {
       const response = await post({ answer, changes: live.current.changes });
-      if (response.status === 409) window.location.reload();
+      // Or this tab has gone stale enough to need an account. Reloading sorts out both.
+      if (response.status === 409 || response.status === 401) window.location.reload();
       if (!response.ok) throw new Error(`Punchline check failed: ${response.status}`);
       const { correct } = (await response.json()) as { correct: boolean };
       if (decode(cipher, live.current.guesses) !== answer || live.current.solved) return;

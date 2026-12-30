@@ -208,6 +208,8 @@ export function useGame({
         anim.animateError("Too many guesses — slow down", true, "rate-limited");
       else if (result.reason === "game-over")
         anim.animateError("This puzzle is already over", true, "game-over");
+      else if (result.reason === "sign-in-required")
+        anim.animateError("Sign in to play back issues", true, "sign-in-required");
       return;
     }
 
