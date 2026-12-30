@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { OnscreenKeyboard } from "../keyboard/onscreen-keyboard";
 import keyboardStyles from "../keyboard/onscreen-keyboard.module.css";
@@ -12,11 +12,15 @@ import {
 import { buildGameShareText } from "../../lib/player/share";
 import type { PuzzleHistoryStats } from "../../lib/puzzle/stats";
 
+import { playCue } from "../../lib/scramble/feel";
+import { burstConfetti } from "../../lib/scramble/motion";
+
 import finish from "./finish.module.css";
 import styles from "./game-board.module.css";
 import { GameResult } from "./game-result";
 import { GameTile } from "./game-tile";
 import { GuessGrid } from "./guess-grid";
+import { HeadlineCard } from "./headline-card";
 import { NextUp } from "./next-up";
 import { useGame } from "../../hooks/use-game";
 import { usePlayerStats } from "../../hooks/use-player-stats";
@@ -61,8 +65,35 @@ export function GameBoard({
   );
   const game = useGame({ puzzle, initialGuesses, gameSlug, isSignedIn, onAcceptedGuess });
   const stats = usePlayerStats(serverStats, isSignedIn, game.isGameOver);
-  const keyboardState = useMemo(() => getKeyboardState(game.guesses), [game.guesses]);
+  // The keys wait for the row to land, so they don't give the flip away.
+  const keyboardState = useMemo(
+    () => getKeyboardState(game.isRevealingRow ? game.guesses.slice(0, -1) : game.guesses),
+    [game.guesses, game.isRevealingRow],
+  );
   const shouldShowClue = !game.isGameOver && game.guesses.length === MAX_GUESSES - 1;
+  const isRevealed = game.isGameOver && !game.isRevealingRow;
+  // Only a game finished in this sitting gets the fanfare, not a reloaded one.
+  const playedLive = useRef(false);
+  const isRevealing = game.isRevealingRow;
+
+  useEffect(() => {
+    if (!isRevealing) return;
+    playedLive.current = true;
+    playCue("tap");
+  }, [isRevealing]);
+
+  useEffect(() => {
+    if (!isRevealed || !playedLive.current) return;
+    playedLive.current = false;
+    playCue(game.isSolved ? "win" : "miss");
+    if (!game.isSolved) return;
+    const theme = getComputedStyle(document.documentElement);
+    burstConfetti(
+      ["--feedback-correct-bg", "--feedback-present-bg", "--text-link"].map((name) =>
+        theme.getPropertyValue(name).trim(),
+      ),
+    );
+  }, [isRevealed, game.isSolved]);
 
   useEffect(() => {
     track("game_started", game.guesses.length, game.clue ? 1 : 0, true);
@@ -121,25 +152,23 @@ export function GameBoard({
         </div>
       )}
 
-      {shouldShowClue && (
-        <div className={styles.clue}>
-          <p className={styles.clueLabel}>Final clue</p>
-          <p className={styles.clueText}>{game.clue}</p>
-        </div>
+      {!isRevealed && (
+        <HeadlineCard headline={game.headline} clue={shouldShowClue ? game.clue : undefined} />
       )}
 
       <GuessGrid game={game} />
 
-      <GameResult
-        game={game}
-        puzzle={puzzle}
-        detail={game.detail}
-        onShare={share}
-        onCopy={copyStory}
-        stats={stats}
-      />
+      {isRevealed && (
+        <GameResult
+          game={game}
+          detail={game.detail}
+          onShare={share}
+          onCopy={copyStory}
+          stats={stats}
+        />
+      )}
 
-      {isToday && game.isGameOver && (
+      {isToday && isRevealed && (
         <div className={finish.finish}>
           <NextUp current="scoop" />
         </div>

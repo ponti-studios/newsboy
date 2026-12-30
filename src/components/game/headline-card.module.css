@@ -1,0 +1,57 @@
+.card {
+  border-block: 3px double var(--color-border-subtle);
+  padding-block: calc(var(--spacing) * 2);
+  text-align: center;
+}
+
+.headline {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+/* Keyed by position, so only a word that was a bar a moment ago animates in. */
+.word {
+  animation: ink-in 180ms var(--game-ease-out) both;
+}
+
+.bar {
+  display: inline-block;
+  width: calc(var(--letters) * 0.55em);
+  height: 0.85em;
+  border-radius: 2px;
+  background: var(--text-primary);
+  vertical-align: -0.08em;
+  transform: rotate(-0.6deg);
+}
+
+.clue {
+  margin-top: calc(var(--spacing) * 2);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+  color: var(--text-secondary, var(--text-primary));
+}
+
+.srOnly {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+@keyframes ink-in {
+  from {
+    color: transparent;
+    background: var(--text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    animation: none;
+  }
+}

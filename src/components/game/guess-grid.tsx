@@ -34,12 +34,10 @@ function describeTileState(state: GameTileState): string {
 const RevealedGuessRow = memo(function RevealedGuessRow({
   guess,
   isRevealingThisRow,
-  revealedTileCount,
   isWinningRow,
 }: {
   guess: GameGuess;
   isRevealingThisRow: boolean;
-  revealedTileCount: number;
   isWinningRow: boolean;
 }) {
   const isSolved = isWinningRow && !isRevealingThisRow;
@@ -47,10 +45,7 @@ const RevealedGuessRow = memo(function RevealedGuessRow({
   return (
     <div className={styles.row}>
       {Array.from({ length: GAME_ANSWER_LENGTH }).map((_, cellIndex) => {
-        const isTileRevealed = !isRevealingThisRow || cellIndex < revealedTileCount;
-        const isAnimatingTile =
-          isRevealingThisRow && revealedTileCount > 0 && cellIndex === revealedTileCount - 1;
-        const tileState: GameTileState = isTileRevealed ? guess.states[cellIndex] : "empty";
+        const tileState: GameTileState = guess.states[cellIndex];
 
         return (
           <GameTile
@@ -58,8 +53,7 @@ const RevealedGuessRow = memo(function RevealedGuessRow({
             state={tileState}
             letter={guess.word[cellIndex] ?? ""}
             ariaLabel={`${guess.word[cellIndex] ?? "Blank"}: ${describeTileState(tileState)}`}
-            isRevealing={isAnimatingTile}
-            isIncorrectGuess={!isWinningRow}
+            isRevealing={isRevealingThisRow}
             isSolved={isSolved}
             tileIndex={cellIndex}
           />
@@ -95,7 +89,7 @@ const CurrentGuessRow = memo(function CurrentGuessRow({
 
     shakeAnimationRef.current?.cancel();
     shakeAnimationRef.current = row.animate(SHAKE_KEYFRAMES, {
-      duration: 400,
+      duration: 250,
       easing: GAME_EASE_IN_OUT,
     });
   }, [shakeToken]);
@@ -128,8 +122,7 @@ export function GuessGrid({ game }: { game: GameState }) {
       <div className={styles.grid} data-testid="game-tile-grid">
         {Array.from({ length: game.isGameOver ? game.guesses.length : MAX_GUESSES }).map(
           (_, rowIndex) => {
-            const isCurrentRow =
-              rowIndex === game.guesses.length && !game.isGameOver && !game.isRevealingRow;
+            const isCurrentRow = rowIndex === game.guesses.length && !game.isGameOver;
             const guess = game.guesses[rowIndex];
             const isRevealingThisRow = rowIndex === game.revealingGuessIndex;
             const isWinningRow = game.isSolved && rowIndex === game.guesses.length - 1;
@@ -140,7 +133,6 @@ export function GuessGrid({ game }: { game: GameState }) {
                   key={`revealed-${rowIndex}`}
                   guess={guess}
                   isRevealingThisRow={isRevealingThisRow}
-                  revealedTileCount={game.revealedTileCount}
                   isWinningRow={isWinningRow}
                 />
               );

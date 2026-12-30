@@ -7,6 +7,7 @@ export const puzzle: PublicGamesPuzzle = {
   dateKey: "2026-08-20",
   detail: "The neighborhood group chat has opinions.",
   isFallback: false,
+  headline: [{ text: "The" }, { before: "", hidden: 6, after: "" }, { text: "article" }],
   sources: [
     {
       url: "https://example.com/source",
@@ -46,6 +47,8 @@ export function gameState(overrides: Partial<GameState> = {}): GameState {
     guesses: [],
     clue: "",
     detail: "",
+    headline: puzzle.headline,
+    sources: puzzle.sources,
     status: "playing",
     isSolved: false,
     isGameOver: false,
@@ -57,7 +60,6 @@ export function gameState(overrides: Partial<GameState> = {}): GameState {
     isShaking: false,
     hasError: false,
     shakeToken: 0,
-    revealedTileCount: 0,
     revealingGuessIndex: null,
     addLetter: noop,
     removeLetter: noop,

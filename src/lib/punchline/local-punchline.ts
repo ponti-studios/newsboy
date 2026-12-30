@@ -1,3 +1,4 @@
+import { announceProgress } from "../player/progress-event";
 import type { Guesses } from "./rules";
 
 export interface LocalPunchline {
@@ -8,6 +9,15 @@ export interface LocalPunchline {
   changes: number;
   /** When the player last moved. Missing on boards saved before syncing. */
   at?: number;
+  /** When the first letter went down, for the speed bonus. */
+  startedAt?: number;
+}
+
+/** How long a solve took, or null if it was never timed. */
+export function punchlineSeconds(startedAt: unknown, solvedAt: unknown): number | null {
+  return typeof startedAt === "number" && typeof solvedAt === "number"
+    ? (solvedAt - startedAt) / 1000
+    : null;
 }
 
 const storageKey = (dateKey: string) => `newsboy:punchline:${dateKey}`;
@@ -29,6 +39,7 @@ export function loadLocalPunchline(dateKey: string, id: string): LocalPunchline 
       solved: value.solved === true,
       changes,
       ...(Number(value.at) > 0 ? { at: Number(value.at) } : {}),
+      ...(Number(value.startedAt) > 0 ? { startedAt: Number(value.startedAt) } : {}),
     };
   } catch {
     return empty;
@@ -38,6 +49,7 @@ export function loadLocalPunchline(dateKey: string, id: string): LocalPunchline 
 export function saveLocalPunchline(dateKey: string, state: LocalPunchline): void {
   try {
     window.localStorage.setItem(storageKey(dateKey), JSON.stringify(state));
+    announceProgress();
   } catch {
     // Private browsing modes may deny storage. The current game remains playable.
   }

@@ -1,7 +1,15 @@
-import { isRouteErrorResponse, Outlet, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import {
+  isRouteErrorResponse,
+  Outlet,
+  useLoaderData,
+  useRevalidator,
+  type LoaderFunctionArgs,
+} from "react-router";
 
 import { NewsboyNavigation } from "~/components/layout/newsboy-navigation";
 import { ErrorPage } from "~/components/pages/error-page";
+import { useClaimGuestGames } from "~/hooks/use-claim-guest-games";
+import { useLocalScore } from "~/hooks/use-local-score";
 import { canAccessGameAdmin } from "~/lib/admin/auth";
 import { getActiveGames } from "~/lib/data/games.server";
 import { loadPlayerScore } from "~/lib/data/player-score.server";
@@ -33,10 +41,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export default function AppLayout() {
   const navigation = useLoaderData<typeof loader>();
+  const localScore = useLocalScore(!navigation.signedIn);
+  const revalidator = useRevalidator();
+  useClaimGuestGames(navigation.signedIn, () => void revalidator.revalidate());
 
   return (
     <>
-      <NewsboyNavigation {...navigation} />
+      <NewsboyNavigation {...navigation} score={navigation.score ?? localScore} />
       <Outlet />
     </>
   );

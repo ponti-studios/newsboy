@@ -45,9 +45,19 @@
   color: var(--text-primary);
   box-shadow: var(--shadow-xs);
   font-weight: 500;
+  /* No double-tap zoom wait, and no grey flash over our own press effect. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+    transform 90ms var(--game-spring),
+    background-color 80ms ease,
+    border-color 80ms ease;
+}
+
+.key:active:not(:disabled) {
+  transform: scale(0.9);
+  transition-duration: 0ms;
 }
 
 .key:hover:not(:disabled),

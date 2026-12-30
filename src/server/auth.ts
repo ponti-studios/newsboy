@@ -1,10 +1,16 @@
 import { getServerAuth } from "@ponti-studios/auth/server";
 
 import { isLoopbackHostname, NewsboyServerEnv } from "../lib/infrastructure/env";
+import { TIME_ZONE_COOKIE } from "../lib/puzzle/timezone";
 
 export type GameUser = { id: string; email?: string | null };
 
 export async function getGameUser(request: Request): Promise<GameUser | null> {
+  // With no cookie but our own there's no session to look up, so guests
+  // don't wait on the auth service with every guess.
+  const cookies = request.headers.get("cookie")?.split(";") ?? [];
+  if (cookies.every((cookie) => cookie.trim().startsWith(`${TIME_ZONE_COOKIE}=`))) return null;
+
   try {
     const { HOMINEM_INTERNAL_API_URL } = NewsboyServerEnv.parse(process.env);
     const { user } = await getServerAuth(request, {

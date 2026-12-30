@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { GAME_ANSWER_LENGTH } from "../lib/puzzle";
-
-const SHAKE_DURATION_MS = 400;
+const SHAKE_DURATION_MS = 250;
 const ERROR_FEEDBACK_DURATION_MS = 1200;
 
-/** How long (ms) each tile takes to power on during the reveal animation.
- *  Must match the `reveal` keyframe duration in game/tile.module.css. */
-export const TILE_REVEAL_STEP_MS = 420;
+/** How long a row takes to flip: the last tile's 4 × 35ms stagger plus its 180ms.
+ *  Must match `.reveal` in game/tile.module.css. */
+export const ROW_REVEAL_MS = 320;
 
 export function useAnimation() {
   const [revealingGuessIndex, setRevealingGuessIndex] = useState<number | null>(null);
-  const [revealedTileCount, setRevealedTileCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState(false);
@@ -58,7 +55,6 @@ export function useAnimation() {
 
   const startReveal = useCallback((guessIndex: number) => {
     setRevealingGuessIndex(guessIndex);
-    setRevealedTileCount(0);
   }, []);
 
   const resetAnimation = useCallback(() => {
@@ -70,29 +66,19 @@ export function useAnimation() {
     setIsShaking(false);
     setHasError(false);
     setRevealingGuessIndex(null);
-    setRevealedTileCount(0);
   }, []);
 
+  // The flip itself is CSS; this only says when the row has landed.
   useEffect(() => {
     if (revealingGuessIndex === null) return;
-
-    revealTimerRef.current = setTimeout(() => {
-      if (revealedTileCount >= GAME_ANSWER_LENGTH) {
-        setRevealingGuessIndex(null);
-        setRevealedTileCount(0);
-      } else {
-        setRevealedTileCount((count) => count + 1);
-      }
-    }, TILE_REVEAL_STEP_MS);
-
+    revealTimerRef.current = setTimeout(() => setRevealingGuessIndex(null), ROW_REVEAL_MS);
     return () => {
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     };
-  }, [revealedTileCount, revealingGuessIndex]);
+  }, [revealingGuessIndex]);
 
   return {
     revealingGuessIndex,
-    revealedTileCount,
     errorMessage,
     errorCode,
     isShaking,

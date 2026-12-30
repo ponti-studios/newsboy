@@ -13,6 +13,7 @@ export default [
   route("/api/:topic/attempt", "routes/api.$topic.attempt.ts"),
   route("/api/:topic/guess", "routes/api.$topic.guess.ts"),
   route("/api/progress", "routes/api.progress.ts"),
+  route("/api/claim", "routes/api.claim.ts"),
   route("/api/:topic/puzzle", "routes/api.$topic.puzzle.ts"),
   route("/api/:topic/puzzle/:date", "routes/api.$topic.puzzle.$date.ts"),
   route("/api/words/validate", "routes/api.words.validate.ts"),

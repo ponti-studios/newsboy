@@ -1,7 +1,6 @@
 import { Copy, ExternalLink, Share2 } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import type { PublicGamesPuzzle } from "../../lib/puzzle";
 import type { PuzzleHistoryStats } from "../../lib/puzzle/stats";
 
 import type { GameState } from "../../hooks/use-game";
@@ -11,25 +10,29 @@ import { StatsSheet } from "./stats-sheet";
 
 interface GameResultProps {
   game: GameState;
-  puzzle: PublicGamesPuzzle;
   detail: string;
   onShare: () => void;
   onCopy: () => void;
   stats: PuzzleHistoryStats;
 }
 
-export function GameResult({ game, puzzle, detail, onShare, onCopy, stats }: GameResultProps) {
+export function GameResult({ game, detail, onShare, onCopy, stats }: GameResultProps) {
   if (!game.isGameOver) return null;
 
   const guessLabel = `${game.guesses.length} ${game.guesses.length === 1 ? "guess" : "guesses"}`;
   const verdictLabel = game.isSolved
     ? `Solved in ${guessLabel}`
     : `Out of guesses after ${guessLabel}`;
-  const source = puzzle.sources[0];
+  const source = game.sources[0];
   const headline = source?.title?.trim();
 
   return (
     <div className={styles.result} data-testid="game-result">
+      {game.isSolved && (
+        <span aria-hidden="true" className={styles.stamp}>
+          Scoop!
+        </span>
+      )}
       <NewsCard
         eyebrow="The Proof"
         aside={

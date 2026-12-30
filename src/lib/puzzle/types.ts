@@ -11,6 +11,9 @@ export interface PuzzleSource {
   publishedAt: string;
 }
 
+/** One word of the redacted headline: inked, or a black bar `hidden` letters wide. */
+export type HeadlineWord = { text: string } | { before: string; hidden: number; after: string };
+
 /**
  * Server-side puzzle with the answer. Never leaves the server.
  * `PublicGamesPuzzle` is the client-safe counterpart.
@@ -29,6 +32,8 @@ interface GamesPuzzleDto {
 export interface PublicGamesPuzzle extends Omit<GamesPuzzleDto, "answer"> {
   /** True when today's bounded previous-puzzle fallback is being served. */
   isFallback: boolean;
+  /** The source headline, blacked out as far as the player's guesses allow. */
+  headline: HeadlineWord[];
 }
 
 export interface GameGuess {
@@ -53,6 +58,9 @@ export interface GameGuessResult {
   status?: GameStatus;
   clue?: string;
   detail?: string;
+  headline?: HeadlineWord[];
+  /** The article behind the puzzle, sent once the game is over. */
+  sources?: PuzzleSource[];
   reason?: GuessRejectReason;
   remainingGuesses?: number;
 }

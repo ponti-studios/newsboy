@@ -47,7 +47,8 @@ export default function TodayRoute() {
     );
   }
 
-  const boardKey = `${data.gameSlug}:${data.attempt ? `${data.attempt.status}:${data.attempt.guesses.length}` : "none"}`;
+  // Not the guess count: that would rebuild the board mid-reveal after every guess.
+  const boardKey = `${data.gameSlug}:${data.puzzle.dateKey}`;
 
   return (
     <GameBoard

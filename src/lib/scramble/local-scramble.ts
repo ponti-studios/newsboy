@@ -1,3 +1,4 @@
+import { announceProgress } from "../player/progress-event";
 import type { ScrambleSource } from "./types";
 
 const STORAGE_PREFIX = "newsboy:scramble:";
@@ -84,6 +85,7 @@ export function saveLocalScramble(
 ): void {
   try {
     window.localStorage.setItem(storageKey(dateKey, number), JSON.stringify(state));
+    announceProgress();
   } catch {
     // Private browsing modes may deny storage. The current game remains playable.
   }

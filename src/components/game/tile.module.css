@@ -65,18 +65,12 @@
 
 .tile[data-state="typed"] {
   border-color: var(--text-primary);
-  animation: type-pop 160ms var(--game-ease-out);
+  animation: type-pop 90ms var(--game-ease-out);
 }
 
 .reveal {
-  animation: marquee-reveal 420ms var(--game-ease-in-out) forwards;
-}
-
-.revealIncorrect {
-  transition:
-    background-color 420ms var(--game-ease-in-out),
-    border-color 420ms var(--game-ease-in-out),
-    color 420ms var(--game-ease-in-out);
+  animation: flip 180ms var(--game-spring) both;
+  animation-delay: calc(var(--game-tile-i, 0) * 35ms);
 }
 
 .tile.error {
@@ -84,18 +78,17 @@
   border-color: var(--color-feedback-error-border);
 }
 
-.pending {
-  background-color: var(--color-surface-card);
-  border-color: var(--color-border-subtle);
-  opacity: 0.75;
-  animation: tile-flash 1000ms var(--game-ease-in-out) infinite;
-  animation-delay: calc(var(--game-tile-i, 0) * 150ms);
+/* The row ducks the moment Enter lands, then fades only if the check is slow. */
+.tile.pending {
+  animation:
+    brace 160ms var(--game-spring) calc(var(--game-tile-i, 0) * 20ms),
+    waiting 500ms ease-in-out 500ms infinite alternate;
 }
 
 .solved {
   --game-tile-i: 0;
-  animation: solved-wave 650ms var(--game-ease-in-out) both;
-  animation-delay: calc(var(--game-tile-i) * 90ms);
+  animation: solved-wave 360ms var(--game-spring) both;
+  animation-delay: calc(var(--game-tile-i) * 35ms);
 }
 
 .skeleton {
@@ -117,35 +110,37 @@
   }
 }
 
-@keyframes marquee-reveal {
+/* Uncoloured until the tile is edge-on, then it springs open in its colour. */
+@keyframes flip {
   0% {
-    transform: scale(1);
-    filter: brightness(1);
+    transform: scaleY(1);
+    background: var(--color-surface-card);
+    border-color: var(--color-border-subtle);
+    color: var(--text-primary);
   }
-  35% {
-    transform: scale(0.96);
-    filter: brightness(0.7);
+  40% {
+    transform: scaleY(0.08);
+    background: var(--color-surface-card);
+    border-color: var(--color-border-subtle);
+    color: var(--text-primary);
   }
-  58% {
-    transform: scale(1.035);
-    filter: brightness(1.25);
+  41% {
+    transform: scaleY(0.08);
   }
   100% {
-    transform: scale(1);
-    filter: brightness(1);
+    transform: scaleY(1);
   }
 }
 
-@keyframes tile-flash {
-  0%,
-  100% {
-    background-color: var(--color-surface-card);
-    border-color: var(--color-border-subtle);
+@keyframes brace {
+  40% {
+    transform: scale(0.88, 0.8);
   }
-  50% {
-    background-color: var(--color-feedback-pending-bg);
-    border-color: var(--color-feedback-pending-border);
-    color: var(--color-feedback-pending-text);
+}
+
+@keyframes waiting {
+  to {
+    opacity: 0.55;
   }
 }
 
@@ -172,7 +167,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tile,
   .reveal,
-  .revealIncorrect,
   .error,
   .pending,
   .solved,

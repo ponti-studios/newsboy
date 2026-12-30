@@ -157,7 +157,9 @@ export function PunchlineBoard({
     // Only the clue down means this is the first letter. A missed start just costs the speed bonus.
     if (Object.keys(before).length === 1) void post({}).catch(() => {});
     const changes = live.current.changes + (isChange(before, next) ? 1 : 0);
-    update({ ...live.current, guesses: next, changes });
+    const startedAt =
+      live.current.startedAt ?? (Object.keys(before).length === 1 ? Date.now() : undefined);
+    update({ ...live.current, guesses: next, changes, startedAt });
     setMissed(false);
     setMessage(null);
     playCue("tap");

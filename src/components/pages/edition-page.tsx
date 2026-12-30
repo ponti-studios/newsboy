@@ -2,14 +2,17 @@ import { Check, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { useLocalScore } from "../../hooks/use-local-score";
 import {
   editionStories,
   punchlineChanges,
   withLocalEdition,
   type EditionSource,
 } from "../../lib/player/edition";
+import type { PlayerScore } from "../../lib/player/score";
 import { buildEditionShareText } from "../../lib/player/share";
 import { ShareButton } from "../game/share-button";
+import { RankCard } from "../layout/rank-card";
 import styles from "./edition-page.module.css";
 
 /** A fixed locale, so the server and the browser write the same words. */
@@ -25,13 +28,16 @@ export function EditionPageView({
   source,
   signedIn,
   loginUrl,
-  streak,
+  score: accountScore,
 }: {
   source: EditionSource;
   signedIn: boolean;
   loginUrl: string;
-  streak: number;
+  score: PlayerScore | null;
 }) {
+  const local = useLocalScore(!signedIn);
+  const score = signedIn ? accountScore : local;
+  const streak = score?.streak ?? 0;
   // Null until the browser has had its say, so nothing flashes "not played".
   const [stories, setStories] = useState<ReturnType<typeof editionStories> | null>(null);
   useEffect(
@@ -75,11 +81,15 @@ export function EditionPageView({
             ))}
           </ul>
 
+          {score && <RankCard points={score.totalPoints} />}
+
           {signedIn ? (
             streak > 0 && <p className={styles.streak}>🔥 {streak} day streak</p>
           ) : (
             <p className={styles.streak}>
-              <a href={loginUrl}>Sign in</a> to keep a streak.
+              {local?.todayPoints ? `${local.todayPoints} points today. ` : ""}
+              <a href={loginUrl}>Sign in</a>{" "}
+              {local?.todayPoints ? "to keep them." : "to keep a streak."}
             </p>
           )}
 

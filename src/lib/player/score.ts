@@ -1,9 +1,6 @@
 /** Pure scoring and streak rules shared by every game. */
 import { addDaysToDateKey, getDateKey } from "../puzzle/date";
 
-/** Only your best few count, so nobody has to grind every game. */
-export const COUNTED_SOLVES = 5;
-
 export interface Solve {
   kind: "scoop" | "scramble" | "punchline";
   at: Date;
@@ -15,6 +12,8 @@ export interface PlayerScore {
   streak: number;
   bestStreak: number;
   todayPoints: number;
+  /** Every solve ever; what the newsroom rank is earned from. */
+  totalPoints: number;
   solvedToday: boolean;
   /** Today has a Scoop, a Hot Type and a Punchline solve. */
   goldToday: boolean;
@@ -61,16 +60,13 @@ export function computePlayerScore(
 
   const alive = previous === todayKey || addDaysToDateKey(previous, 1) === todayKey;
   const today = solves.filter((solve) => getDateKey(solve.at, timeZone) === todayKey);
-  const todayPoints = today
-    .map((solve) => solve.points)
-    .sort((a, b) => b - a)
-    .slice(0, COUNTED_SOLVES)
-    .reduce((sum, points) => sum + points, 0);
+  const sum = (list: readonly Solve[]) => list.reduce((total, solve) => total + solve.points, 0);
 
   return {
     streak: alive ? run : 0,
     bestStreak,
-    todayPoints,
+    todayPoints: sum(today),
+    totalPoints: sum(solves),
     solvedToday: today.length > 0,
     goldToday: (["scoop", "scramble", "punchline"] as const).every((kind) =>
       today.some((solve) => solve.kind === kind),

@@ -10,7 +10,6 @@ type GameTileProps = {
   letter?: string;
   ariaLabel?: string;
   isRevealing?: boolean;
-  isIncorrectGuess?: boolean;
   hasError?: boolean;
   loading?: boolean;
   isPending?: boolean;
@@ -25,7 +24,6 @@ export function GameTile({
   letter = "",
   ariaLabel,
   isRevealing = false,
-  isIncorrectGuess = false,
   hasError = false,
   loading = false,
   isPending = false,
@@ -38,7 +36,7 @@ export function GameTile({
     return <div className={cn(tileStyles.tile, tileStyles.skeleton)} aria-hidden style={style} />;
   }
 
-  const hasStagger = isPending || isSolved;
+  const hasStagger = isRevealing || isPending || isSolved;
 
   return (
     <div
@@ -48,7 +46,7 @@ export function GameTile({
       className={cn(
         tileStyles.tile,
         mini && tileStyles.mini,
-        isRevealing && (isIncorrectGuess ? tileStyles.revealIncorrect : tileStyles.reveal),
+        isRevealing && tileStyles.reveal,
         hasError && tileStyles.error,
         isPending && tileStyles.pending,
         isSolved && tileStyles.solved,
