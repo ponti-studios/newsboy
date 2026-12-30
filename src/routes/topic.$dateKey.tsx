@@ -1,8 +1,7 @@
 import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 
 import { GameBoard } from "../components/game";
-import styles from "../components/pages/date-page.module.css";
-import { Button, Card, CardContent } from "../components/primitives";
+import { BackIssue } from "../components/pages/back-issue";
 import { BRAND_NAME } from "../config/brand";
 import { getGameBySlug } from "../lib/data/games.server";
 import { loadPlayerStats } from "../lib/data/history.server";
@@ -45,15 +44,23 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     canPlayAsGuest,
     loginUrl: loginUrl(request),
     gameSlug: topic,
+    gameName: game.name,
     stats,
   };
 }
 
 export default function DatedPuzzleRoute() {
-  const { puzzle, attempt, signedIn, canPlayAsGuest, loginUrl, gameSlug, stats } =
+  const { puzzle, attempt, signedIn, canPlayAsGuest, loginUrl, gameSlug, gameName, stats } =
     useLoaderData<typeof loader>();
   if (!signedIn && !canPlayAsGuest) {
-    return <SignedOutTeaser dateKey={puzzle.dateKey} loginUrl={loginUrl} />;
+    return (
+      <BackIssue
+        topic={gameName}
+        dateKey={puzzle.dateKey}
+        loginUrl={loginUrl}
+        todayUrl={`/${gameSlug}`}
+      />
+    );
   }
 
   return (
@@ -64,31 +71,5 @@ export default function DatedPuzzleRoute() {
       isSignedIn={signedIn}
       serverStats={stats}
     />
-  );
-}
-
-function SignedOutTeaser({ dateKey, loginUrl }: { dateKey: string; loginUrl: string }) {
-  return (
-    <div className={styles.teaser}>
-      <div className={styles.body}>
-        <div className={styles.clue}>
-          <p className={styles.clueLabel}>{dateKey}</p>
-        </div>
-
-        <Card className={styles.card}>
-          <CardContent className={styles.cardContent}>
-            <div>
-              <p className={styles.clueLabel}>Sign in to play</p>
-              <p style={{ marginTop: "0.25rem", fontSize: "0.875rem" }}>
-                Six guesses a day, saved automatically — sign in to play this puzzle.
-              </p>
-            </div>
-            <Button asChild variant="default">
-              <a href={loginUrl}>Sign in to play</a>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
   );
 }

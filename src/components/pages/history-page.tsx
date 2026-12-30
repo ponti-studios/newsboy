@@ -9,6 +9,7 @@ import { PUNCHLINE_NAME } from "../../lib/punchline/rules";
 import { addDaysToDateKey } from "../../lib/puzzle/date";
 import { SCRAMBLE_NAME } from "../../lib/scramble/rules";
 import { Button } from "../primitives";
+import { BackIssue } from "./back-issue";
 import styles from "./history-page.module.css";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -18,6 +19,9 @@ const STATUS_LABEL: Record<PlayStatus, string> = {
   solved: "solved",
   failed: "out of guesses",
 };
+
+/** The order of the dots under each day. A game keeps its slot even when the others are missing. */
+const DOT_ORDER = ["Scoop", SCRAMBLE_NAME, PUNCHLINE_NAME];
 
 /** A fixed locale, so the server and the browser write the same words. */
 const format = (dateKey: string, options: Intl.DateTimeFormatOptions) =>
@@ -117,18 +121,19 @@ export function HistoryPageView({
         })}
       </div>
 
+      <DotKey />
+
       <h2 className={styles.dayTitle}>
         {day === todayKey
           ? "Today"
           : format(day, { weekday: "long", month: "long", day: "numeric" })}
       </h2>
 
-      {locked ? (
-        <Button asChild variant="default">
-          <a href={loginUrl}>Sign in to play</a>
-        </Button>
-      ) : !selected ? (
+      {!selected ? (
         <p className={styles.empty}>No puzzles</p>
+      ) : locked ? (
+        // Keyed by day, so the stamp lands again on each one.
+        <BackIssue key={day} topic="Archive" dateKey={day} loginUrl={loginUrl} compact />
       ) : (
         <div className={styles.games}>
           <Game name="Scoop" statuses={Object.values(selected.scoop)}>
@@ -171,6 +176,38 @@ export function HistoryPageView({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Says which dot is which game, and what its colour means. */
+function DotKey() {
+  return (
+    <div className={styles.key}>
+      <ul>
+        {DOT_ORDER.map((name, slot) => (
+          <li key={name}>
+            <span className={styles.dots} aria-hidden="true">
+              {DOT_ORDER.map((other, i) => (
+                <i key={other} className={styles.dot} data-state={i === slot ? "slot" : "new"} />
+              ))}
+            </span>
+            {name}
+          </li>
+        ))}
+      </ul>
+      <ul>
+        {[
+          ["new", "Not played"],
+          ["started", "Started"],
+          ["done", "Finished"],
+        ].map(([state, label]) => (
+          <li key={state}>
+            <i className={styles.dot} data-state={state} aria-hidden="true" />
+            {label}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

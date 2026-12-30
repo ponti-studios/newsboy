@@ -1,5 +1,6 @@
 import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 
+import { PastPuzzleLink } from "../components/game/past-puzzle-link";
 import { PunchlineBoard } from "../components/punchline/punchline-board";
 import { useTimeZone } from "../hooks/use-timezone";
 import { requirePastWordPuzzle } from "../lib/data/past-word-puzzle.server";
@@ -31,23 +32,31 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     user && puzzle.rowId !== null
       ? await loadPunchlineAccount(user.id, puzzle.rowId, puzzle).catch(() => null)
       : null;
-  return { puzzle: toPublicPunchline(dateKey, puzzle), account, signedIn: user !== null };
+  return {
+    puzzle: toPublicPunchline(dateKey, puzzle),
+    account,
+    signedIn: user !== null,
+    past: dateKey !== todayKey,
+  };
 }
 
 export default function PunchlineRoute() {
-  const { puzzle, account, signedIn } = useLoaderData<typeof loader>();
+  const { puzzle, account, signedIn, past } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
 
   useTimeZone(revalidator.revalidate);
 
   return (
-    <PunchlineBoard
-      key={`${puzzle.dateKey}:${puzzle.id}`}
-      puzzle={puzzle}
-      account={account}
-      signedIn={signedIn}
-      // Picks up the new streak and score in the header.
-      onSolved={() => void revalidator.revalidate()}
-    />
+    <>
+      {past && <PastPuzzleLink dateKey={puzzle.dateKey} />}
+      <PunchlineBoard
+        key={`${puzzle.dateKey}:${puzzle.id}`}
+        puzzle={puzzle}
+        account={account}
+        signedIn={signedIn}
+        // Picks up the new streak and score in the header.
+        onSolved={() => void revalidator.revalidate()}
+      />
+    </>
   );
 }

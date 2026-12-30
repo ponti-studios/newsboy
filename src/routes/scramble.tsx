@@ -8,6 +8,7 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 
+import { PastPuzzleLink } from "../components/game/past-puzzle-link";
 import { ScrambleBoard } from "../components/scramble/scramble-board";
 import { useTimeZone } from "../hooks/use-timezone";
 import { requirePastWordPuzzle } from "../lib/data/past-word-puzzle.server";
@@ -40,11 +41,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     user && puzzle.rowId !== null
       ? await loadScrambleAccount(user.id, puzzle.rowId, shown.id, puzzle).catch(() => null)
       : null;
-  return { puzzle: shown, account, signedIn: user !== null };
+  return { puzzle: shown, account, signedIn: user !== null, past: dateKey !== todayKey };
 }
 
 export default function ScrambleRoute() {
-  const { puzzle, account, signedIn } = useLoaderData<typeof loader>();
+  const { puzzle, account, signedIn, past } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -59,13 +60,21 @@ export default function ScrambleRoute() {
   }, [navigate, params, puzzle.dateKey]);
 
   return (
-    <ScrambleBoard
-      key={`${puzzle.dateKey}:${puzzle.number}:${puzzle.id}`}
-      puzzle={puzzle}
-      account={account}
-      signedIn={signedIn}
-      // Picks up the new streak and score in the header.
-      onSolved={() => void revalidator.revalidate()}
-    />
+    <>
+      {past && (
+        <PastPuzzleLink
+          dateKey={puzzle.dateKey}
+          place={`${puzzle.number} of ${SCRAMBLES_PER_DAY}`}
+        />
+      )}
+      <ScrambleBoard
+        key={`${puzzle.dateKey}:${puzzle.number}:${puzzle.id}`}
+        puzzle={puzzle}
+        account={account}
+        signedIn={signedIn}
+        // Picks up the new streak and score in the header.
+        onSolved={() => void revalidator.revalidate()}
+      />
+    </>
   );
 }
