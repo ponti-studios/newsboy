@@ -54,6 +54,7 @@ export default function PunchlineRoute() {
         puzzle={puzzle}
         account={account}
         signedIn={signedIn}
+        isToday={!past}
         // Picks up the new streak and score in the header.
         onSolved={() => void revalidator.revalidate()}
       />

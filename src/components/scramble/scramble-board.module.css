@@ -43,31 +43,6 @@
   gap: var(--spacing);
 }
 
-.next {
-  display: flex;
-  min-height: 3rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--color-surface-navigation), white 16%),
-    var(--color-surface-navigation) 60%
-  );
-  box-shadow: var(--catch), var(--lift);
-  color: var(--color-navigation);
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    opacity 300ms ease 500ms,
-    translate 300ms var(--game-ease-out) 500ms;
-
-  @starting-style {
-    opacity: 0;
-    translate: 0 8px;
-  }
-}
-
 .done {
   margin: 0;
   text-align: center;

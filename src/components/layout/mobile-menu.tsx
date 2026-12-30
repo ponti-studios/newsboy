@@ -1,4 +1,4 @@
-import { History as HistoryIcon, LogIn, Menu, Settings } from "lucide-react";
+import { History as HistoryIcon, LogIn, Menu, Newspaper, Settings } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router";
 
@@ -101,6 +101,10 @@ export function MobileMenu({
                 rowClassName={styles.row}
               />
             )}
+            <Link to="/today" className={styles.row}>
+              <Newspaper aria-hidden="true" size={20} />
+              Today&apos;s Edition
+            </Link>
             <Link to="/history" className={styles.row}>
               <HistoryIcon aria-hidden="true" size={20} />
               History

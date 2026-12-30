@@ -56,6 +56,7 @@ export default function TodayRoute() {
       initialGuesses={data.attempt?.guesses ?? []}
       gameSlug={data.gameSlug}
       isSignedIn={data.isSignedIn}
+      isToday
       serverStats={data.stats}
     />
   );
