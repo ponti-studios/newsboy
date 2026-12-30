@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Back issue — sign-in mock</title>
+  <style>
+    :root {
+      --page: #f7f1e2;
+      --paper: #efe4c8;
+      --ink: #11110f;
+      --soft: #6a6352;
+      --red: #d81b60;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 28px;
+      padding: 24px 16px;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      overflow-x: hidden;
+    }
+
+    .stack {
+      position: relative;
+      width: min(22rem, 88vw);
+    }
+    /* Older issues peeking out from underneath. */
+    .stack::before,
+    .stack::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #e6d9b8;
+      box-shadow: 0 6px 18px #0002;
+    }
+    .stack::before {
+      transform: rotate(3.5deg);
+    }
+    .stack::after {
+      transform: rotate(-4deg);
+      background: #ddcfab;
+      z-index: -1;
+    }
+
+    .sheet {
+      position: relative;
+      z-index: 1;
+      padding: 18px 20px 34px;
+      text-align: center;
+      background:
+        linear-gradient(#0000 49.6%, #0000001c 50%, #ffffff66 50.6%, #0000 53%),
+        radial-gradient(120% 90% at 50% 0%, #fbf4de, var(--paper));
+      transform: rotate(-1deg);
+      filter: drop-shadow(0 14px 22px #0003);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 97%,
+        94% 99%,
+        87% 96.5%,
+        80% 99.5%,
+        71% 97%,
+        63% 100%,
+        55% 97.5%,
+        46% 99%,
+        38% 96.5%,
+        29% 99.5%,
+        21% 97%,
+        12% 99%,
+        5% 97%,
+        0 98.5%
+      );
+      animation: thud 0.18s 0.55s ease-out;
+      transition: transform 0.25s;
+    }
+    .stack:hover .sheet {
+      transform: rotate(0deg) translateY(-4px);
+    }
+
+    .mast {
+      font:
+        900 italic 2.6rem/1 Impact,
+        "Arial Narrow",
+        sans-serif;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .dateline {
+      display: flex;
+      justify-content: space-between;
+      margin: 8px 0 16px;
+      padding: 5px 0;
+      border-block: 3px double var(--ink);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .word {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .word i {
+      width: 3rem;
+      height: 3.4rem;
+      background: var(--ink);
+    }
+    .word i:nth-child(odd) {
+      transform: rotate(-1.5deg);
+    }
+    .word i:nth-child(even) {
+      transform: rotate(1.2deg);
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .columns div {
+      display: grid;
+      gap: 7px;
+    }
+    .columns b {
+      height: 7px;
+      background: #11110f30;
+      border-radius: 1px;
+    }
+    .columns b.hide {
+      background: var(--ink);
+    }
+
+    .stamp {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 57%;
+      padding: 8px 18px;
+      white-space: nowrap;
+      border: 5px double var(--red);
+      border-radius: 8px;
+      color: var(--red);
+      background: #fbf4dee0;
+      font:
+        900 2rem/1 Impact,
+        "Arial Narrow",
+        sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transform: translate(-50%, -50%) rotate(-13deg);
+      animation: slam 0.45s 0.25s cubic-bezier(0.6, 0, 1, 1) backwards;
+    }
+    @keyframes slam {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(-4deg) scale(3.2);
+      }
+    }
+    @keyframes thud {
+      40% {
+        transform: rotate(-1deg) translateY(5px) scale(0.99);
+      }
+    }
+
+    .actions {
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+      width: min(22rem, 88vw);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .actions button {
+      width: 100%;
+      padding: 15px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fffdf7;
+      font:
+        600 1rem ui-sans-serif,
+        system-ui,
+        sans-serif;
+      cursor: pointer;
+    }
+    .actions a {
+      color: var(--soft);
+      font-size: 0.875rem;
+      text-underline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stamp,
+      .sheet {
+        animation: none;
+        transition: none;
+      }
+    }
+  </style>
+
+  <body>
+    <div class="stack">
+      <div class="sheet" role="img" aria-label="A back issue with the answer blacked out">
+        <div class="mast">Newsboy</div>
+        <div class="dateline"><span>Reality TV</span><span>Sat, Dec 26</span></div>
+        <div class="word" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="columns" aria-hidden="true">
+          <div>
+            <b></b><b></b><b class="hide" style="width: 70%"></b><b></b><b></b
+            ><b style="width: 55%"></b>
+          </div>
+          <div>
+            <b></b><b style="width: 85%"></b><b></b><b class="hide" style="width: 45%"></b><b></b
+            ><b style="width: 75%"></b>
+          </div>
+        </div>
+      </div>
+      <div class="stamp">Back issue</div>
+    </div>
+
+    <div class="actions">
+      <button>Sign in to unseal</button>
+      <a href="#">Play today’s free →</a>
+    </div>
+  </body>
+</html>

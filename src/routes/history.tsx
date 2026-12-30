@@ -1,45 +1,39 @@
-import { useLoaderData, useSearchParams, type LoaderFunctionArgs } from "react-router";
+import {
+  useLoaderData,
+  useRevalidator,
+  useSearchParams,
+  type LoaderFunctionArgs,
+} from "react-router";
 
-import { HistoryGuestView, HistoryPageView } from "../components/pages/history-page";
-import { loadGuestPuzzleHistoryPreview, loadPuzzleHistory } from "../lib/data/history.server";
+import { HistoryPageView } from "../components/pages/history-page";
+import { useTimeZone } from "../hooks/use-timezone";
+import { loadHistoryCalendar } from "../lib/data/history-calendar.server";
+import { getDateKey, isDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { getGameUser, loginUrl } from "../server/auth";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const login = loginUrl(request);
   const user = await getGameUser(request);
+  const todayKey = getDateKey(new Date(), resolveTimeZone(request.headers.get("Cookie")));
+  const asked = new URL(request.url).searchParams.get("day") ?? "";
+  const day = isDateKey(asked) && asked <= todayKey ? asked : todayKey;
+  const calendar = await loadHistoryCalendar(user?.id ?? null, day.slice(0, 7), todayKey);
 
-  if (!user) {
-    const puzzles = await loadGuestPuzzleHistoryPreview();
-    return { signedIn: false as const, loginUrl: login, puzzles };
-  }
-
-  const url = new URL(request.url);
-  const pageParam = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
-  const page = Number.isFinite(pageParam) && pageParam >= 1 ? pageParam : 1;
-
-  const history = await loadPuzzleHistory(user.id, {
-    page,
-    timeZone: resolveTimeZone(request.headers.get("Cookie")),
-  });
-
-  return { signedIn: true as const, loginUrl: login, history };
+  return { calendar, day, signedIn: user !== null, loginUrl: loginUrl(request) };
 }
 
 export default function HistoryRoute() {
   const props = useLoaderData<typeof loader>();
+  const revalidator = useRevalidator();
   const [, setSearchParams] = useSearchParams();
 
-  if (!props.signedIn) {
-    return <HistoryGuestView loginUrl={props.loginUrl} puzzles={props.puzzles} />;
-  }
+  useTimeZone(revalidator.revalidate);
 
-  const setPage = (page: number) => {
-    setSearchParams((prev) => {
-      prev.set("page", String(page));
-      return prev;
-    });
-  };
-
-  return <HistoryPageView history={props.history} onPageChange={setPage} />;
+  return (
+    <HistoryPageView
+      {...props}
+      // Kept in the URL, so coming back from a puzzle lands on the same day.
+      onDay={(day) => setSearchParams({ day }, { replace: true, preventScrollReset: true })}
+    />
+  );
 }

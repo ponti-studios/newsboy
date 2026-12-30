@@ -1,18 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-const {
-  getGameUserMock,
-  getGameBySlugMock,
-  loadGuestPuzzleHistoryPreviewMock,
-  loadPuzzleForSpecificDateMock,
-  loadPlayerStatsMock,
-} = vi.hoisted(() => ({
-  getGameUserMock: vi.fn(),
-  getGameBySlugMock: vi.fn(),
-  loadGuestPuzzleHistoryPreviewMock: vi.fn(),
-  loadPuzzleForSpecificDateMock: vi.fn(),
-  loadPlayerStatsMock: vi.fn(),
-}));
+const { getGameUserMock, getGameBySlugMock, loadPuzzleForSpecificDateMock, loadPlayerStatsMock } =
+  vi.hoisted(() => ({
+    getGameUserMock: vi.fn(),
+    getGameBySlugMock: vi.fn(),
+    loadPuzzleForSpecificDateMock: vi.fn(),
+    loadPlayerStatsMock: vi.fn(),
+  }));
 
 vi.mock("../server/auth", () => ({
   getGameUser: getGameUserMock,
@@ -28,7 +22,6 @@ vi.mock("../lib/data/puzzle.server", () => ({
 }));
 
 vi.mock("../lib/data/history.server", () => ({
-  loadGuestPuzzleHistoryPreview: loadGuestPuzzleHistoryPreviewMock,
   loadPlayerStats: loadPlayerStatsMock,
 }));
 
@@ -122,51 +115,27 @@ describe("dated-puzzle route loader", () => {
       "reality",
     );
     expect(loadPlayerStatsMock).toHaveBeenCalledWith("user-1", "UTC");
-    expect(loadGuestPuzzleHistoryPreviewMock).not.toHaveBeenCalled();
     expect(result).toMatchObject({ puzzle: PUZZLE, signedIn: true, gameSlug: "reality", stats });
   });
 
-  it("returns signedIn false with attempt null and null stats for an anonymous visitor", async () => {
+  it.each([
+    ["2026-05-20", true],
+    ["2026-05-19", true],
+    ["2026-05-18", false],
+  ])("lets an anonymous visitor play %s on May 20: %s", async (dateKey, canPlayAsGuest) => {
+    vi.useFakeTimers({ now: new Date("2026-05-20T12:00:00Z"), toFake: ["Date"] });
     getGameBySlugMock.mockResolvedValueOnce({ id: 1, slug: "reality", active: true });
     getGameUserMock.mockResolvedValueOnce(null);
     loadPuzzleForSpecificDateMock.mockResolvedValueOnce({ puzzle: PUZZLE, attempt: null });
-    loadGuestPuzzleHistoryPreviewMock.mockResolvedValueOnce([
-      { gameSlug: "reality", dateKey: "2026-05-20", gameName: "Reality" },
-    ]);
 
     const loader = await importLoader();
     const result = await loader({
-      request: request("https://game.example.com/reality/2026-05-20"),
-      params: { topic: "reality", dateKey: "2026-05-20" },
+      request: request(`https://game.example.com/reality/${dateKey}`),
+      params: { topic: "reality", dateKey },
       context: {} as never,
     } as never);
+    vi.useRealTimers();
 
-    expect(loadPlayerStatsMock).not.toHaveBeenCalled();
-    expect(result).toMatchObject({
-      puzzle: PUZZLE,
-      attempt: null,
-      signedIn: false,
-      canPlayAsGuest: true,
-      stats: null,
-    });
-  });
-
-  it("does not allow anonymous play for dates outside the two-puzzle history preview", async () => {
-    getGameBySlugMock.mockResolvedValueOnce({ id: 1, slug: "reality", active: true });
-    getGameUserMock.mockResolvedValueOnce(null);
-    loadPuzzleForSpecificDateMock.mockResolvedValueOnce({ puzzle: PUZZLE, attempt: null });
-    loadGuestPuzzleHistoryPreviewMock.mockResolvedValueOnce([
-      { gameSlug: "reality", dateKey: "2026-05-19", gameName: "Reality" },
-      { gameSlug: "culture", dateKey: "2026-05-18", gameName: "Culture" },
-    ]);
-
-    const loader = await importLoader();
-    const result = await loader({
-      request: request("https://game.example.com/reality/2026-05-20"),
-      params: { topic: "reality", dateKey: "2026-05-20" },
-      context: {} as never,
-    } as never);
-
-    expect(result).toMatchObject({ signedIn: false, canPlayAsGuest: false });
+    expect(result).toMatchObject({ signedIn: false, canPlayAsGuest, stats: null });
   });
 });

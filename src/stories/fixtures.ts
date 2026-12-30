@@ -1,7 +1,5 @@
-import type { GameState, WeekGridCellStatus, WeekGridRow } from "../components/game";
+import type { GameState } from "../components/game";
 import type { PublicGamesPuzzle, GameGuess, GameStatus } from "../lib/puzzle";
-import type { PuzzleHistoryPage } from "../lib/player/history-types";
-import { buildDateRange } from "../lib/puzzle/date";
 
 export const puzzle: PublicGamesPuzzle = {
   answerType: "storyline",
@@ -101,111 +99,6 @@ export const stats = {
   maxStreak: 5,
   guessDistribution: { 1: 0, 2: 1, 3: 2, 4: 2, 5: 1, 6: 0 },
 };
-
-export const history: PuzzleHistoryPage = {
-  page: 0,
-  totalPages: 2,
-  hasNext: true,
-  hasPrev: false,
-  weekStartKey: "2026-08-16",
-  weekEndKey: "2026-08-22",
-  stats,
-  playableUnplayed: [
-    { dateKey: "2026-08-18", gameSlug: "reality", gameName: "Reality" },
-    { dateKey: "2026-08-19", gameSlug: "reality", gameName: "Reality" },
-    { dateKey: "2026-08-20", gameSlug: "markets", gameName: "Markets" },
-  ],
-  weekGrid: buildWeekGridFixture(
-    [
-      { slug: "reality", name: "Reality" },
-      { slug: "markets", name: "Markets" },
-    ],
-    "2026-08-16",
-    "2026-08-22",
-    7,
-  ),
-  rows: [
-    {
-      dateKey: "2026-08-20",
-      gameSlug: "reality",
-      gameName: "Reality",
-      status: "solved",
-      guesses: solvedGuesses,
-      answerType: "storyline",
-      clue: puzzle.clue,
-      detail: puzzle.detail,
-    },
-    {
-      dateKey: "2026-08-19",
-      gameSlug: "markets",
-      gameName: "Markets",
-      status: "failed",
-      guesses: guesses.slice(0, 1),
-      answerType: "moment",
-      clue: "A headline takes a turn.",
-      detail: null,
-    },
-    {
-      dateKey: "2026-08-18",
-      gameSlug: "reality",
-      gameName: "Reality",
-      status: "playing",
-      guesses: inProgressGuesses,
-      answerType: "object",
-      clue: "What is everyone suddenly discussing?",
-      detail: null,
-    },
-  ],
-};
-
-export const emptyHistory: PuzzleHistoryPage = {
-  ...history,
-  rows: [],
-  totalPages: 1,
-  hasNext: false,
-  playableUnplayed: [],
-  stats: { ...stats, gamesPlayed: 0, gamesSolved: 0, winRate: 0, currentStreak: 0, maxStreak: 0 },
-};
-
-// Small seeded PRNG so grid fixtures are identical on every render/CI run
-// instead of drifting with Math.random().
-function mulberry32(seed: number) {
-  let a = seed;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function buildWeekGridFixture(
-  topics: { slug: string; name: string }[],
-  weekStartKey: string,
-  weekEndKey: string,
-  seed: number,
-): WeekGridRow[] {
-  const dateKeys = buildDateRange(weekStartKey, { endKey: weekEndKey });
-  const rand = mulberry32(seed);
-
-  return topics.map((topic) => ({
-    topicSlug: topic.slug,
-    topicName: topic.name,
-    cells: dateKeys.map((dateKey) => {
-      const roll = rand();
-      if (roll < 0.12)
-        return { dateKey, status: "no-puzzle" as WeekGridCellStatus, guessCount: null };
-      if (roll < 0.28)
-        return { dateKey, status: "unplayed" as WeekGridCellStatus, guessCount: null };
-      if (roll < 0.4) return { dateKey, status: "failed" as WeekGridCellStatus, guessCount: null };
-      if (roll < 0.48)
-        return { dateKey, status: "playing" as WeekGridCellStatus, guessCount: null };
-      const guessCount = 1 + Math.floor(rand() * 6);
-      return { dateKey, status: "solved" as WeekGridCellStatus, guessCount };
-    }),
-  }));
-}
 
 export const statusConfig: Record<
   GameStatus,

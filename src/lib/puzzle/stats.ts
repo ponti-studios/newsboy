@@ -4,7 +4,7 @@
  * history.server.ts) are responsible for fetching the full, unpaginated
  * attempt list this operates on.
  */
-import { addDaysToDateKey, buildDateRange } from "./date";
+import { addDaysToDateKey } from "./date";
 
 export interface PuzzleHistoryStats {
   gamesPlayed: number;
@@ -108,82 +108,4 @@ export function computeHistoryStats(attempts: readonly StatsAttempt[]): PuzzleHi
   }
 
   return { gamesPlayed, gamesSolved, winRate, currentStreak, maxStreak, guessDistribution };
-}
-
-export type WeekGridCellStatus = "solved" | "failed" | "playing" | "unplayed" | "no-puzzle";
-
-export interface WeekGridCell {
-  /** YYYY-MM-DD */
-  dateKey: string;
-  status: WeekGridCellStatus;
-  /** Guess count at solve (1-6). Only meaningful when status is "solved". */
-  guessCount: number | null;
-}
-
-export interface WeekGridRow {
-  topicSlug: string;
-  topicName: string;
-  /** One cell per calendar day in the requested range, oldest first. */
-  cells: WeekGridCell[];
-}
-
-export interface WeekGridTopic {
-  id: number;
-  slug: string;
-  name: string;
-}
-
-export interface WeekGridAttempt {
-  topicId: number;
-  /** YYYY-MM-DD */
-  dateUtc: string;
-  status: "playing" | "solved" | "failed";
-  guesses: readonly unknown[];
-}
-
-export interface WeekGridPuzzleExistence {
-  topicId: number;
-  /** YYYY-MM-DD */
-  dateUtc: string;
-}
-
-/**
- * One row per topic, one cell per calendar day in `[fromKey, toKey]`
- * (inclusive) — the per-topic counterpart of the old single-track mosaic,
- * sized to line up with the weekly puzzle list rather than a full year. A
- * cell reads "no-puzzle" when the topic simply didn't publish that day (vs.
- * "unplayed", where a puzzle existed but the player skipped it), so a
- * caller can render both states distinctly instead of conflating them.
- */
-export function buildWeekGrid(
-  topics: readonly WeekGridTopic[],
-  attempts: readonly WeekGridAttempt[],
-  existingPuzzles: readonly WeekGridPuzzleExistence[],
-  { fromKey, toKey }: { fromKey: string; toKey: string },
-): WeekGridRow[] {
-  const dateKeys = buildDateRange(fromKey, { endKey: toKey });
-  const attemptByKey = new Map(attempts.map((a) => [`${a.topicId}:${a.dateUtc}`, a]));
-  const existingKeys = new Set(existingPuzzles.map((p) => `${p.topicId}:${p.dateUtc}`));
-
-  return topics.map((topic) => ({
-    topicSlug: topic.slug,
-    topicName: topic.name,
-    cells: dateKeys.map((dateKey) => {
-      const key = `${topic.id}:${dateKey}`;
-      const attempt = attemptByKey.get(key);
-      if (attempt) {
-        if (attempt.status === "solved") {
-          return { dateKey, status: "solved" as const, guessCount: attempt.guesses.length };
-        }
-        if (attempt.status === "failed") {
-          return { dateKey, status: "failed" as const, guessCount: null };
-        }
-        return { dateKey, status: "playing" as const, guessCount: null };
-      }
-      if (!existingKeys.has(key)) {
-        return { dateKey, status: "no-puzzle" as const, guessCount: null };
-      }
-      return { dateKey, status: "unplayed" as const, guessCount: null };
-    }),
-  }));
 }

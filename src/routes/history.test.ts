@@ -1,116 +1,49 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getGameUserMock, loadGuestPuzzleHistoryPreviewMock, loadPuzzleHistoryMock } = vi.hoisted(
-  () => ({
-    getGameUserMock: vi.fn(),
-    loadGuestPuzzleHistoryPreviewMock: vi.fn(),
-    loadPuzzleHistoryMock: vi.fn(),
-  }),
-);
+const { getGameUserMock, loadHistoryCalendarMock } = vi.hoisted(() => ({
+  getGameUserMock: vi.fn(),
+  loadHistoryCalendarMock: vi.fn(),
+}));
 
 vi.mock("../server/auth", () => ({
   getGameUser: getGameUserMock,
-  loginUrl: () => "https://api.ponti.io/login?next=https://game.example.com/history",
+  loginUrl: () => "https://login.test",
+}));
+vi.mock("../lib/data/history-calendar.server", () => ({
+  loadHistoryCalendar: loadHistoryCalendarMock,
 }));
 
-vi.mock("../lib/data/history.server", () => ({
-  loadGuestPuzzleHistoryPreview: loadGuestPuzzleHistoryPreviewMock,
-  loadPuzzleHistory: loadPuzzleHistoryMock,
-}));
+const load = async (url: string) => {
+  const { loader } = await import("./history");
+  return loader({ request: new Request(url), params: {} } as never);
+};
 
-async function importLoader() {
-  const mod = await import("./history");
-  return mod.loader;
-}
-
-function request(url: string) {
-  return new Request(url);
-}
-
-describe("history route loader", () => {
-  it("returns signedIn false with a login URL for anonymous visitors", async () => {
-    getGameUserMock.mockResolvedValueOnce(null);
-    loadGuestPuzzleHistoryPreviewMock.mockResolvedValueOnce([
-      { dateKey: "2026-05-13", gameSlug: "culture", gameName: "Culture" },
-      { dateKey: "2026-05-12", gameSlug: "culture", gameName: "Culture" },
-    ]);
-    const loader = await importLoader();
-    const result = await loader({
-      request: request("https://game.example.com/history"),
-      params: {},
-      context: {} as never,
-    } as never);
-    expect(result).toMatchObject({
-      signedIn: false,
-      puzzles: [
-        { dateKey: "2026-05-13", gameSlug: "culture", gameName: "Culture" },
-        { dateKey: "2026-05-12", gameSlug: "culture", gameName: "Culture" },
-      ],
-    });
-    expect(loadGuestPuzzleHistoryPreviewMock).toHaveBeenCalledOnce();
-    expect(loadPuzzleHistoryMock).not.toHaveBeenCalled();
+describe("history loader", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-29T12:00:00Z"), toFake: ["Date"] });
+    loadHistoryCalendarMock.mockResolvedValue({});
   });
 
-  it("paginates via ?page= for a signed-in user", async () => {
-    getGameUserMock.mockResolvedValueOnce({ id: "user-1", email: null });
-    loadPuzzleHistoryMock.mockResolvedValueOnce({
-      rows: [],
-      page: 2,
-      totalPages: 3,
-      hasNext: true,
-      hasPrev: true,
-      weekStartKey: "2026-05-08",
-      weekEndKey: "2026-05-14",
-      stats: {
-        gamesPlayed: 0,
-        gamesSolved: 0,
-        winRate: 0,
-        currentStreak: 0,
-        maxStreak: 0,
-        guessDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
-      },
-      playableUnplayed: [],
-    } as never);
-
-    const loader = await importLoader();
-    const result = await loader({
-      request: request("https://game.example.com/history?page=2"),
-      params: {},
-      context: {} as never,
-    } as never);
-
-    expect(loadPuzzleHistoryMock).toHaveBeenCalledWith("user-1", { page: 2, timeZone: "UTC" });
-    expect(result).toMatchObject({ signedIn: true });
+  it("opens on today for a signed-out visitor", async () => {
+    getGameUserMock.mockResolvedValue(null);
+    const result = await load("https://newsboy.test/history");
+    expect(result).toMatchObject({ day: "2026-12-29", signedIn: false });
+    expect(loadHistoryCalendarMock).toHaveBeenCalledWith(null, "2026-12", "2026-12-29");
   });
 
-  it("falls back to page 1 for an invalid ?page= value", async () => {
-    getGameUserMock.mockResolvedValueOnce({ id: "user-1", email: null });
-    loadPuzzleHistoryMock.mockResolvedValueOnce({
-      rows: [],
-      page: 1,
-      totalPages: 1,
-      hasNext: false,
-      hasPrev: false,
-      weekStartKey: "2026-05-14",
-      weekEndKey: "2026-05-20",
-      stats: {
-        gamesPlayed: 0,
-        gamesSolved: 0,
-        winRate: 0,
-        currentStreak: 0,
-        maxStreak: 0,
-        guessDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
-      },
-      playableUnplayed: [],
-    } as never);
+  it("loads the month of the asked-for day", async () => {
+    getGameUserMock.mockResolvedValue({ id: "user-1" });
+    const result = await load("https://newsboy.test/history?day=2026-11-03");
+    expect(result).toMatchObject({ day: "2026-11-03", signedIn: true });
+    expect(loadHistoryCalendarMock).toHaveBeenCalledWith("user-1", "2026-11", "2026-12-29");
+  });
 
-    const loader = await importLoader();
-    await loader({
-      request: request("https://game.example.com/history?page=not-a-number"),
-      params: {},
-      context: {} as never,
-    } as never);
-
-    expect(loadPuzzleHistoryMock).toHaveBeenCalledWith("user-1", { page: 1, timeZone: "UTC" });
+  it("falls back to today for a future or broken day", async () => {
+    getGameUserMock.mockResolvedValue(null);
+    for (const day of ["2027-01-01", "nope"]) {
+      expect(await load(`https://newsboy.test/history?day=${day}`)).toMatchObject({
+        day: "2026-12-29",
+      });
+    }
   });
 });

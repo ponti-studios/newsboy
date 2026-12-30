@@ -433,6 +433,8 @@ export const puzzleAttempts = labs.table(
     /** Null for games that aren't timed, or when we never saw the start. */
     startedAt: timestamp("started_at"),
     solvedAt: timestamp("solved_at"),
+    /** A half-finished board, so another device can pick it up. Ignored once solved. */
+    progress: jsonb("progress").$type<Record<string, unknown>>(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

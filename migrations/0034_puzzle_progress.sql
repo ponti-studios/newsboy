@@ -1,0 +1,1 @@
+ALTER TABLE "labs"."games_puzzle_attempts" ADD COLUMN "progress" jsonb;

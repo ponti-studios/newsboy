@@ -234,7 +234,7 @@ deploy.
 - `POST /api/:topic/guess` — submit a guess.
 - `POST /api/:topic/attempt` — record an attempt lifecycle.
 - `POST /api/words/validate` — check whether a word is a playable answer.
-- `GET /api/history` — player history.
+- `POST /api/progress` — save a signed-in player's unfinished Hot Type or Punchline.
 - `GET /healthz` — service health.
 
 ## Health and observability

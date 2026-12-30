@@ -2,6 +2,8 @@ import { Delete, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
+import { useProgressSync } from "../../hooks/use-progress-sync";
+import { preferAccount } from "../../lib/player/progress";
 import { playCue } from "../../lib/scramble/feel";
 import {
   emptyScramble,
@@ -39,9 +41,14 @@ async function check(body: object): Promise<{ correct: boolean; source?: Scrambl
 
 export function ScrambleBoard({
   puzzle,
+  account = null,
+  signedIn = false,
   onSolved,
 }: {
   puzzle: PublicScramblePuzzle;
+  /** What the signed-in player's account has for this puzzle. */
+  account?: LocalScrambleState | null;
+  signedIn?: boolean;
   onSolved?: () => void;
 }) {
   const { dateKey, number, id, words, finalLength } = puzzle;
@@ -64,12 +71,11 @@ export function ScrambleBoard({
   const tray = useRef<HTMLDivElement>(null);
 
   const update = (change: (prev: LocalScrambleState) => LocalScrambleState) => {
-    live.current = change(live.current);
+    live.current = { ...change(live.current), at: Date.now() };
     setState(live.current);
   };
 
-  useEffect(() => {
-    const stored = loadLocalScramble(dateKey, number, id, words.length);
+  const restore = (stored: LocalScrambleState) => {
     // A full row that never got its answer back would sit there with no tiles
     // left, so hand those letters back.
     const saved = {
@@ -84,14 +90,42 @@ export function ScrambleBoard({
     setState(saved);
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
+  };
+
+  useEffect(() => {
+    const local = loadLocalScramble(dateKey, number, id, words.length);
+    restore(account && preferAccount(local, account) ? account : local);
     setIsLoaded(true);
     // `words` is left out on purpose: a revalidation hands us a new array for the
     // same puzzle, and reloading then would wipe a win that couldn't be saved.
   }, [dateKey, number, id, finalLength]);
 
+  // Coming back to an open tab: another device may have moved on since.
+  useEffect(() => {
+    if (isLoaded && account && preferAccount(live.current, account)) restore(account);
+  }, [account?.at, account?.solved]);
+
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, number, state);
   }, [dateKey, number, isLoaded, state]);
+
+  useProgressSync(
+    signedIn && isLoaded && !state.solved
+      ? {
+          game: "scramble",
+          dateKey,
+          number,
+          progress: {
+            words: state.words,
+            correct: state.correct,
+            finalAnswer: state.finalAnswer,
+            misses: state.misses,
+            at: state.at,
+          },
+        }
+      : null,
+    account?.at ?? 0,
+  );
 
   const allCorrect = state.correct.every(Boolean);
   const extracted = words.map((word, i) =>
