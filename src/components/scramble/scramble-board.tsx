@@ -75,9 +75,7 @@ export function ScrambleBoard({
     setState(live.current);
   };
 
-  useEffect(() => {
-    const local = loadLocalScramble(dateKey, number, id, words.length);
-    const stored = account && preferAccount(local, account) ? account : local;
+  const restore = (stored: LocalScrambleState) => {
     // A full row that never got its answer back would sit there with no tiles
     // left, so hand those letters back.
     const saved = {
@@ -92,10 +90,20 @@ export function ScrambleBoard({
     setState(saved);
     const first = saved.correct.indexOf(false);
     setActive(first < 0 ? FINAL : first);
+  };
+
+  useEffect(() => {
+    const local = loadLocalScramble(dateKey, number, id, words.length);
+    restore(account && preferAccount(local, account) ? account : local);
     setIsLoaded(true);
     // `words` is left out on purpose: a revalidation hands us a new array for the
     // same puzzle, and reloading then would wipe a win that couldn't be saved.
   }, [dateKey, number, id, finalLength]);
+
+  // Coming back to an open tab: another device may have moved on since.
+  useEffect(() => {
+    if (isLoaded && account && preferAccount(live.current, account)) restore(account);
+  }, [account?.at, account?.solved]);
 
   useEffect(() => {
     if (isLoaded) saveLocalScramble(dateKey, number, state);

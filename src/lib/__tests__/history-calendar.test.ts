@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { db, puzzleAttempts, wordPuzzles } from "~/lib/infrastructure/db";
+import { db, eq, gamesTopics, puzzleAttempts, wordPuzzles } from "~/lib/infrastructure/db";
 
 import { cleanAll } from "../../data/test-db";
 import { createAttempt } from "../data/attempts.server";
@@ -45,6 +45,18 @@ describe("loadHistoryCalendar", () => {
       punchline: null,
     });
     expect(Object.keys(calendar.days["2026-12-29"]!.scramble)).toHaveLength(10);
+  });
+
+  it("keeps a retired topic only where the player has history in it", async () => {
+    const retired = await seedGameWithPuzzles(["2026-12-20", "2026-12-21"], { slug: "tmz" });
+    await db.update(gamesTopics).set({ active: false }).where(eq(gamesTopics.id, retired.id));
+    await createAttempt("user-1", retired.id, "2026-12-20");
+
+    const calendar = await loadHistoryCalendar("user-1", "2026-12", "2026-12-29");
+
+    expect(calendar.topics.map((topic) => topic.slug)).toContain("tmz");
+    expect(calendar.days["2026-12-20"]?.scoop).toEqual({ tmz: "started" });
+    expect(calendar.days["2026-12-21"]).toBeUndefined();
   });
 
   it("shows no progress to a signed-out visitor", async () => {

@@ -3,7 +3,7 @@ import { and, db, eq, gte, lte, min, puzzleAttempts, wordPuzzles } from "~/lib/i
 import type { CalendarDay, HistoryCalendar, PlayStatus } from "../player/calendar";
 import { SCRAMBLES_PER_DAY } from "../scramble/rules";
 import { listAttemptsForUserInRange } from "./attempts.server";
-import { getActiveGames } from "./games.server";
+import { getGamesWithHistory } from "./games.server";
 import {
   getEarliestPuzzleDateKeyAcrossTopics,
   getExistingPuzzlesAcrossTopics,
@@ -15,8 +15,10 @@ export async function loadHistoryCalendar(
   month: string,
   todayKey: string,
 ): Promise<HistoryCalendar> {
-  const games = await getActiveGames();
-  const gameIds = games.map((game) => game.id);
+  // A retired topic publishes nothing new, but what you played in it stays yours.
+  const games = await getGamesWithHistory();
+  const gameIds = games.filter((game) => game.active).map((game) => game.id);
+  const historyIds = games.map((game) => game.id);
   const slugById = new Map(games.map((game) => [game.id, game.slug]));
 
   const [year, monthNumber] = month.split("-").map(Number);
@@ -26,9 +28,9 @@ export async function loadHistoryCalendar(
 
   const [scoops, attempts, words, earliestScoop, earliestWord] = await Promise.all([
     getExistingPuzzlesAcrossTopics(gameIds, fromKey, toKey),
-    userId ? listAttemptsForUserInRange(userId, gameIds, { fromKey, toKey }) : [],
+    userId ? listAttemptsForUserInRange(userId, historyIds, { fromKey, toKey }) : [],
     loadWordSlots(userId, fromKey, toKey),
-    getEarliestPuzzleDateKeyAcrossTopics(gameIds),
+    getEarliestPuzzleDateKeyAcrossTopics(historyIds),
     db.select({ dateKey: min(wordPuzzles.dateUtc) }).from(wordPuzzles),
   ]);
 

@@ -64,15 +64,23 @@ export function PunchlineBoard({
     setState(live.current);
   };
 
-  useEffect(() => {
-    const local = loadLocalPunchline(dateKey, id);
-    const saved = account && preferAccount(local, account) ? account : local;
-    // Restoring isn't a move, so it keeps the time it was saved.
+  // Restoring isn't a move, so it keeps the time it was saved.
+  const restore = (saved: LocalPunchline) => {
     live.current = { ...saved, guesses: { ...saved.guesses, ...given } };
     setState(live.current);
+  };
+
+  useEffect(() => {
+    const local = loadLocalPunchline(dateKey, id);
+    restore(account && preferAccount(local, account) ? account : local);
     setIsLoaded(true);
     // `given` follows from the id.
   }, [dateKey, id]);
+
+  // Coming back to an open tab: another device may have moved on since.
+  useEffect(() => {
+    if (isLoaded && account && preferAccount(live.current, account)) restore(account);
+  }, [account?.at, account?.solved]);
 
   useEffect(() => {
     if (isLoaded) saveLocalPunchline(dateKey, state);
