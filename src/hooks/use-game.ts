@@ -121,6 +121,34 @@ export function useGame({
     revealedDetail,
   ]);
 
+  // Games finished before the device kept the story have to ask for it again.
+  useEffect(() => {
+    if (isSignedIn || loadedStorageKey !== currentStorageKey) return;
+    if (!isGameOver || sources.length > 0) return;
+    const request = new AbortController();
+    void fetch(`/api/${gameSlug}/story`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dateKey: puzzle.dateKey, words: guesses.map((guess) => guess.word) }),
+      signal: request.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const story = (await response.json()) as Pick<
+          PublicGamesPuzzle,
+          "detail" | "headline" | "sources"
+        >;
+        setRevealedDetail(story.detail);
+        setHeadline(story.headline);
+        setSources(story.sources);
+      })
+      .catch(() => {
+        // Offline: the next visit asks again.
+      });
+    return () => request.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStorageKey, loadedStorageKey, isGameOver, isSignedIn]);
+
   // Reset everything when the active puzzle changes (midnight rollover).
   // The ref guard prevents the effect from firing on the initial mount,
   // which would otherwise overwrite the localStorage-restored guesses.

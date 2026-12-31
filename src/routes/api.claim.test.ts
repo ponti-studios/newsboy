@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanAll } from "../data/test-db";
 import { seedGameWithPuzzles } from "../lib/__tests__/test-helpers";
 import { loadPlayerScore } from "../lib/data/player-score.server";
-import { db, gamesAttempts, gamesPuzzles, wordPuzzles } from "../lib/infrastructure/db";
+import {
+  db,
+  gamesAttempts,
+  gamesPuzzles,
+  puzzleAttempts,
+  wordPuzzles,
+} from "../lib/infrastructure/db";
 import { getDateKey } from "../lib/puzzle/date";
 import { action } from "./api.claim";
 
@@ -70,5 +76,20 @@ describe("claiming guest games", () => {
     const [attempt] = await db.select().from(gamesAttempts);
     expect(attempt!.status).toBe("playing");
     expect(await loadPlayerScore("user-1", "UTC")).toMatchObject({ todayPoints: 0 });
+  });
+
+  it("times a Punchline the account had only started from the imported play", async () => {
+    const { punchline } = await seed();
+    const [word] = await db.select().from(wordPuzzles);
+    const solvedAt = Date.now();
+    await db.insert(puzzleAttempts).values({
+      userId: "user-1",
+      puzzleId: word!.id,
+      startedAt: new Date(solvedAt - 3_600_000),
+    });
+
+    await claim([{ ...punchline, startedAt: solvedAt - 60_000, solvedAt }]);
+
+    expect(await loadPlayerScore("user-1", "UTC")).toMatchObject({ todayPoints: 160 });
   });
 });

@@ -3,6 +3,7 @@ import type { HominemUser } from "../infrastructure/hominem-auth";
 import { redactHeadline } from "../puzzle/headline";
 import { addDaysToDateKey, getDateKey, isRecentDateKey } from "../puzzle/date";
 import {
+  deriveGameStatus,
   evaluateGuess,
   GAME_ANSWER_LENGTH,
   hasGuessedWord,
@@ -294,6 +295,27 @@ export async function loadPuzzleForSpecificDate(
     puzzle: toPublicGamesPuzzle(puzzle, false, game.name, attempt),
     attempt,
   };
+}
+
+/**
+ * The story behind a game a guest has already finished, for saves made before
+ * the device kept it. The words are re-scored here, so an unfinished game gets
+ * nothing.
+ */
+export async function revealFinishedGame(
+  dateKey: string,
+  words: readonly string[],
+  timeZone: string,
+  gameSlug: string,
+) {
+  const game = await getGameBySlug(gameSlug);
+  if (!game || !(await isOpenToGuests(dateKey, timeZone, gameSlug))) return null;
+  const puzzle = await loadPuzzleForDate(game.id, dateKey);
+  if (!puzzle) return null;
+
+  const guesses = words.map((word) => ({ word, states: evaluateGuess(puzzle.answer, word) }));
+  if (deriveGameStatus(guesses) === "playing") return null;
+  return { detail: puzzle.detail, ...uncover(puzzle, guesses.length, true) };
 }
 
 /**

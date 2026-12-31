@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { collectClaims, markClaimed } from "../lib/player/claim";
+import { drainClaims } from "../lib/player/claim";
 import { PROGRESS_EVENT } from "../lib/player/progress-event";
 
 /** Long enough for the board's own save to reach the account first. */
@@ -19,19 +19,20 @@ export function useClaimGuestGames(signedIn: boolean, onAdded: () => void) {
     let busy = false;
     let timer: number | undefined;
     const claim = async () => {
-      const claims = collectClaims();
-      if (busy || claims.length === 0) return;
+      if (busy) return;
       busy = true;
       try {
-        const response = await fetch("/api/claim", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ claims }),
+        await drainClaims(async (claims) => {
+          const response = await fetch("/api/claim", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ claims }),
+          });
+          if (!response.ok) return false;
+          const result = (await response.json()) as { added: number };
+          if (result.added > 0) added.current();
+          return true;
         });
-        if (!response.ok) return;
-        markClaimed(claims.map((item) => item.key));
-        const result = (await response.json()) as { added: number };
-        if (result.added > 0) added.current();
       } catch {
         // Offline: the next visit tries again.
       } finally {

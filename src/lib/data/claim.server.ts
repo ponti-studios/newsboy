@@ -78,7 +78,7 @@ async function claimWordPuzzle(userId: string, claim: Exclude<Claim, { game: "sc
     // A board the account only started is finished by this one.
     .onConflictDoUpdate({
       target: [puzzleAttempts.userId, puzzleAttempts.puzzleId],
-      set: { mistakes, solvedAt },
+      set: { mistakes, startedAt, solvedAt },
       setWhere: sql`${puzzleAttempts.solvedAt} is null`,
     })
     .returning();

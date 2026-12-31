@@ -104,10 +104,22 @@ export function collectClaims(): Claim[] {
   return claims.slice(0, CLAIM_BATCH);
 }
 
-export function markClaimed(keys: readonly string[]): void {
+/** False when the marks couldn't be saved. */
+export function markClaimed(keys: readonly string[]): boolean {
   try {
     for (const storageKey of keys) window.localStorage.setItem(CLAIMED_PREFIX + storageKey, "1");
+    return true;
   } catch {
     // Offered again next time; the account ignores repeats.
+    return false;
+  }
+}
+
+/** Sends every waiting game, a batch at a time. `send` answers false to stop. */
+export async function drainClaims(send: (claims: Claim[]) => Promise<boolean>): Promise<void> {
+  for (let claims = collectClaims(); claims.length > 0; claims = collectClaims()) {
+    if (!(await send(claims))) return;
+    // Unmarked games would come straight back round, for ever.
+    if (!markClaimed(claims.map((item) => item.key))) return;
   }
 }
