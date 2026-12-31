@@ -1,3 +1,5 @@
+import { Flame } from "lucide-react";
+
 import { cn } from "~/lib/cn";
 import type { PlayerScore } from "~/lib/player/score";
 
@@ -8,14 +10,15 @@ export function ScoreChip({ score, className }: { score: PlayerScore; className?
   return (
     <span
       className={cn(
-        "text-navigation inline-flex items-center rounded-full px-2 text-sm font-semibold tabular-nums",
+        "text-navigation inline-flex items-center gap-1.5 rounded-full px-2 text-sm font-semibold tabular-nums",
         className,
       )}
       role="img"
       aria-label={`${points} total points`}
       data-testid="score-chip"
     >
-      {points} pts
+      <Flame aria-hidden="true" className="size-4 fill-current text-orange-400" />
+      {points}
     </span>
   );
 }
