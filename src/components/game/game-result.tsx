@@ -27,12 +27,7 @@ export function GameResult({ game, detail, onShare, onCopy, stats }: GameResultP
   const headline = source?.title?.trim();
 
   return (
-    <div className={styles.result} data-testid="game-result">
-      {game.isSolved && (
-        <span aria-hidden="true" className={styles.stamp}>
-          Scoop!
-        </span>
-      )}
+    <div className={styles.result} data-solved={game.isSolved} data-testid="game-result">
       <NewsCard
         eyebrow="The Proof"
         aside={

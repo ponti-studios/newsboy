@@ -194,39 +194,56 @@
   }
 }
 
+/* The card is a rubber stamp brought down on the story: pink for a win, plain ink for a miss. */
 .result {
-  position: relative;
+  --stamp-ink: var(--text-primary);
 }
 
-/* A rubber stamp brought down on the story. */
-.stamp {
-  position: absolute;
-  z-index: 3;
-  top: -0.9rem;
-  right: 0.75rem;
-  border: 4px double var(--color-feedback-correct-bg);
+.result[data-solved="true"] {
+  --stamp-ink: var(--color-feedback-correct-bg);
+}
+
+.result .resultCard {
+  border: 4px double var(--stamp-ink);
   border-radius: 8px;
-  background: var(--color-surface-card);
-  padding: 0.1rem 0.7rem;
-  font-family: Impact, "Arial Narrow", sans-serif;
-  font-size: 1.4rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-feedback-correct-bg);
-  pointer-events: none;
-  transform: rotate(8deg);
+  rotate: -1deg;
+}
+
+.result[data-solved="true"] .resultCard {
   animation: stamp-down 180ms cubic-bezier(0.5, 0, 0.75, 0) 60ms both;
+}
+
+.result .resultHeading,
+.result .resultHeadline {
+  color: var(--stamp-ink);
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.result .resultHeading {
+  font-size: 0.875rem;
+  letter-spacing: 0.12em;
+}
+
+.result .resultHeadline {
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+}
+
+.result .resultActions {
+  border-top-color: var(--stamp-ink);
 }
 
 @keyframes stamp-down {
   from {
     opacity: 0;
-    transform: rotate(-6deg) scale(2.8);
+    transform: rotate(-6deg) scale(1.35);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp {
+  .result[data-solved="true"] .resultCard {
     animation: none;
   }
 }
