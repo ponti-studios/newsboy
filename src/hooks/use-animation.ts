@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const SHAKE_DURATION_MS = 250;
 const ERROR_FEEDBACK_DURATION_MS = 1200;
 
-/** How long a row takes to flip: the last tile's 4 × 35ms stagger plus its 180ms.
+/** How long a row takes to flip: the last tile's 4 × 120ms stagger plus its 320ms.
  *  Must match `.reveal` in game/tile.module.css. */
-export const ROW_REVEAL_MS = 320;
+export const ROW_REVEAL_MS = 800;
 
 export function useAnimation() {
   const [revealingGuessIndex, setRevealingGuessIndex] = useState<number | null>(null);

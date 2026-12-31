@@ -69,8 +69,8 @@
 }
 
 .reveal {
-  animation: flip 180ms var(--game-spring) both;
-  animation-delay: calc(var(--game-tile-i, 0) * 35ms);
+  animation: flip 320ms var(--game-spring) both;
+  animation-delay: calc(var(--game-tile-i, 0) * 120ms);
 }
 
 .tile.error {
