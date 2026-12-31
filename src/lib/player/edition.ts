@@ -129,24 +129,45 @@ export function markScoopDone(todayKey: string): void {
   }
 }
 
-/**
- * Where to send someone who just finished a game: the next one this device
- * hasn't, or null when the edition is complete.
- */
-export function nextStory(
-  current: EditionStory["game"] | undefined,
-  todayKey: string,
-  scoopSlug: string,
-): { name: string; to: string } | null {
-  const marked = window.localStorage.getItem(scoopMarker(todayKey)) !== null;
-  const scoopDone =
-    marked ||
+/** What of today's this device hasn't finished, per game, for a signed-out player. */
+export function unplayedToday(todayKey: string, scoopSlug: string) {
+  const scramble = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => i + 1).find(
+    (n) => localScrambleStatus(todayKey, n) !== "solved",
+  );
+  return {
+    scoop: scoopDoneToday(todayKey) ? undefined : { label: "today's", to: `/${scoopSlug}` },
+    scramble: scramble
+      ? { label: `#${scramble}`, to: `/${SCRAMBLE_SLUG}?n=${scramble}` }
+      : undefined,
+    punchline:
+      punchlineChanges(todayKey) === null
+        ? { label: "Punchline", to: `/${PUNCHLINE_SLUG}` }
+        : undefined,
+  };
+}
+
+function scoopDoneToday(todayKey: string): boolean {
+  return (
+    window.localStorage.getItem(scoopMarker(todayKey)) !== null ||
     Object.keys(window.localStorage).some((key) => {
       if (!key.startsWith(STORAGE_PREFIX) || !key.endsWith(`:${todayKey}`)) return false;
       const slug = key.slice(STORAGE_PREFIX.length, -todayKey.length - 1);
       const { guesses } = loadLocalGame(slug, todayKey);
       return guesses.length > 0 && deriveGameStatus(guesses) !== "playing";
-    });
+    })
+  );
+}
+
+/**
+ * Where to send someone who just finished a game: the next one this device
+ * hasn't, or null when the edition is complete.
+ */
+export function nextStory(
+  current: EditionStory["game"],
+  todayKey: string,
+  scoopSlug: string,
+): { name: string; to: string } | null {
+  const scoopDone = scoopDoneToday(todayKey);
   const scrambleDone = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => i + 1).some(
     (n) => localScrambleStatus(todayKey, n) === "solved",
   );
@@ -161,7 +182,6 @@ export function nextStory(
     },
   ] as const;
   const at = order.findIndex((story) => story.game === current);
-  const rest = at < 0 ? order : [...order.slice(at + 1), ...order.slice(0, at)];
-  const next = rest.find((story) => !story.done);
+  const next = [...order.slice(at + 1), ...order.slice(0, at)].find((story) => !story.done);
   return next ? { name: next.name, to: next.to } : null;
 }

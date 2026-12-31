@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { useLocalScore } from "../../hooks/use-local-score";
 import { DEFAULT_GAME_SLUG } from "../../lib/generation/catalog";
-import { nextStory } from "../../lib/player/edition";
+import { unplayedToday } from "../../lib/player/edition";
 import { loadLocalGameHistory } from "../../lib/player/local-history";
 import type { PlayerScore } from "../../lib/player/score";
 import { PUNCHLINE_NAME, PUNCHLINE_SLUG } from "../../lib/punchline/rules";
@@ -17,6 +17,9 @@ import { TopicIcon } from "../layout/topic-icon";
 import edition from "./edition-page.module.css";
 import styles from "./stats-page.module.css";
 
+type NextLink = { label: string; to: string; dateKey?: string };
+type NextLinks = Partial<Record<"scoop" | "scramble" | "punchline", NextLink>>;
+
 const GUESS_COUNTS = [1, 2, 3, 4, 5, 6] as const;
 
 export function StatsPageView({
@@ -27,7 +30,7 @@ export function StatsPageView({
   score: accountScore,
 }: {
   stats: PuzzleHistoryStats | null;
-  next: { name: string; to: string } | null;
+  next: NextLinks | null;
   signedIn: boolean;
   loginUrl: string;
   score: PlayerScore | null;
@@ -40,28 +43,19 @@ export function StatsPageView({
     if (!signedIn) setLocalStats(computeHistoryStats(loadLocalGameHistory()));
   }, [signedIn]);
   const stats = signedIn ? accountStats : localStats;
-  const [localNext, setLocalNext] = useState<ReturnType<typeof nextStory>>(null);
+  const [localNext, setLocalNext] = useState<NextLinks>({});
   useEffect(() => {
     if (signedIn) return;
     const todayKey = getDateKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
-    setLocalNext(nextStory(undefined, todayKey, DEFAULT_GAME_SLUG));
+    setLocalNext(unplayedToday(todayKey, DEFAULT_GAME_SLUG));
   }, [signedIn]);
-  const next = signedIn ? accountNext : localNext;
+  const next = (signedIn ? accountNext : localNext) ?? {};
 
   return (
     <main className={edition.page}>
       <header>
         <h1 className={edition.title}>Your stats</h1>
       </header>
-
-      {next && (
-        <div className={finish.finish}>
-          <Link to={next.to} className={finish.primary} data-testid="next-up">
-            Play {next.name}
-            <ArrowRight aria-hidden="true" size={16} />
-          </Link>
-        </div>
-      )}
 
       {stats && (
         <>
@@ -75,6 +69,7 @@ export function StatsPageView({
           </dl>
 
           <GameCard
+            next={next.scramble}
             name={SCRAMBLE_NAME}
             icon={<TopicIcon slug={SCRAMBLE_SLUG} className={styles.icon} />}
           >
@@ -86,6 +81,7 @@ export function StatsPageView({
           </GameCard>
 
           <GameCard
+            next={next.punchline}
             name={PUNCHLINE_NAME}
             icon={<TopicIcon slug={PUNCHLINE_SLUG} className={styles.icon} />}
           >
@@ -97,6 +93,7 @@ export function StatsPageView({
           </GameCard>
 
           <GameCard
+            next={next.scoop}
             name="Scoop"
             icon={<img src="/topic-icons/scoop.svg" alt="" className={styles.icon} />}
           >
@@ -126,13 +123,23 @@ function clock(seconds: number | null | undefined) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
+const shortDate = (dateKey: string) =>
+  new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
 function GameCard({
   name,
   icon,
+  next,
   children,
 }: {
   name: string;
   icon: ReactNode;
+  /** Absent once there's nothing left to play. */
+  next?: NextLink;
   children: ReactNode;
 }) {
   const id = useId();
@@ -144,6 +151,15 @@ function GameCard({
         {name}
       </h2>
       {children}
+      {next && (
+        <div className={finish.finish}>
+          <Link to={next.to} className={finish.primary}>
+            Play {next.label}
+            {next.dateKey && next.to.includes(next.dateKey) && ` · ${shortDate(next.dateKey)}`}
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

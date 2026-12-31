@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { cleanAll } from "../../data/test-db";
-import { loadNextGame } from "../data/next-game.server";
+import { loadNextGames } from "../data/next-game.server";
 import { db, gamesAttempts, puzzleAttempts, wordPuzzles } from "../infrastructure/db";
 import { SCRAMBLES_PER_DAY } from "../scramble/rules";
 import { seedGameWithPuzzles } from "./test-helpers";
@@ -11,7 +11,7 @@ const YESTERDAY = "2026-05-19";
 
 beforeEach(cleanAll);
 
-const next = () => loadNextGame("user-1", TODAY);
+const next = () => loadNextGames("user-1", TODAY);
 
 async function finishScoop(topicId: number, dateUtc: string) {
   await db.insert(gamesAttempts).values({
@@ -40,44 +40,42 @@ async function words(game: "scramble" | "punchline", dateUtc: string, solved: nu
 
 const all = Array.from({ length: SCRAMBLES_PER_DAY }, (_, i) => i + 1);
 
-describe("the next game", () => {
-  it("starts with today's Scoop", async () => {
-    await seedGameWithPuzzles([TODAY]);
+describe("each game's next puzzle", () => {
+  it("is today's for a new player", async () => {
+    await seedGameWithPuzzles([YESTERDAY, TODAY]);
 
-    expect(await next()).toMatchObject({ name: "Scoop: Reality", to: "/reality" });
+    expect(await next()).toMatchObject({
+      scoop: { label: "Reality", to: "/reality" },
+      scramble: { to: "/scramble?n=1" },
+      punchline: { to: "/punchline" },
+    });
   });
 
-  it("tries a game not played today before more of one that has been", async () => {
-    const topic = await seedGameWithPuzzles([TODAY]);
-    await finishScoop(topic.id, TODAY);
-    await words("scramble", TODAY, [1]);
+  it("skips what's been solved today", async () => {
+    await words("scramble", TODAY, [1, 2]);
 
-    expect(await next()).toMatchObject({ name: "Punchline", to: "/punchline" });
-  });
-
-  it("then offers the rest of today's", async () => {
-    const topic = await seedGameWithPuzzles([TODAY]);
-    await finishScoop(topic.id, TODAY);
-    await words("scramble", TODAY, [1]);
-    await words("punchline", TODAY, [1]);
-
-    expect(await next()).toMatchObject({ to: "/scramble?n=2" });
+    expect((await next()).scramble).toMatchObject({ label: "#3", to: "/scramble?n=3" });
   });
 
   it("goes back to the newest unplayed once today is cleared", async () => {
     const topic = await seedGameWithPuzzles(["2026-05-17", YESTERDAY, TODAY]);
     await finishScoop(topic.id, TODAY);
     await finishScoop(topic.id, YESTERDAY);
-    await words("scramble", TODAY, all);
     await words("punchline", TODAY, [1]);
+    await words("punchline", YESTERDAY, []);
 
-    expect(await next()).toMatchObject({ to: "/reality/2026-05-17", dateKey: "2026-05-17" });
+    expect(await next()).toMatchObject({
+      scoop: { to: "/reality/2026-05-17", dateKey: "2026-05-17" },
+      punchline: { to: `/punchline/${YESTERDAY}` },
+    });
   });
 
-  it("has nothing once everything is done", async () => {
+  it("leaves out a game with nothing left", async () => {
     await words("scramble", TODAY, all);
-    await words("punchline", TODAY, [1]);
 
-    expect(await next()).toBeNull();
+    const games = await next();
+
+    expect(games.scramble).toBeUndefined();
+    expect(games.scoop).toBeUndefined();
   });
 });

@@ -2,14 +2,18 @@
 import { db, sql } from "~/lib/infrastructure/db";
 
 import { DEFAULT_GAME_SLUG } from "../generation/catalog";
-import { PUNCHLINE_NAME, PUNCHLINE_SLUG } from "../punchline/rules";
-import { SCRAMBLE_NAME, SCRAMBLE_SLUG, SCRAMBLES_PER_DAY } from "../scramble/rules";
+import { PUNCHLINE_SLUG } from "../punchline/rules";
+import { SCRAMBLE_SLUG, SCRAMBLES_PER_DAY } from "../scramble/rules";
 
 export interface NextGame {
-  name: string;
+  /** What to call it on a card already headed with the game's name. */
+  label: string;
   to: string;
   dateKey: string;
 }
+
+/** The next puzzle in each game; a game with nothing left is absent. */
+export type NextGames = Partial<Record<"scoop" | "scramble" | "punchline", NextGame>>;
 
 type Row = {
   game: "scoop" | "scramble" | "punchline";
@@ -20,17 +24,17 @@ type Row = {
 };
 
 /**
- * Newest first, so today's leftovers come before back issues, and on any day a
- * game not yet played comes before a second helping of one that has been.
+ * The newest unfinished puzzle of each game, so today's comes before any back
+ * issue.
  *
  * Each game walks its own unique index backwards and stops at the first puzzle
  * the player hasn't finished, so the cost grows with what they've cleared, not
  * with the size of the archive.
  */
-export async function loadNextGame(userId: string, todayKey: string): Promise<NextGame | null> {
-  const [row] = (await db.execute(sql`
+export async function loadNextGames(userId: string, todayKey: string): Promise<NextGames> {
+  const rows = (await db.execute(sql`
     with candidates as (
-      select 'scoop' as game, p.date_utc, 0 as number, t.slug, t.name, 0 as rank
+      select 'scoop' as game, p.date_utc, 0 as number, t.slug, t.name
       from labs.games_topics t
       cross join lateral (
         select p.date_utc
@@ -52,12 +56,12 @@ export async function loadNextGame(userId: string, todayKey: string): Promise<Ne
       union all
 
       -- Today's word puzzles can be played before anyone has saved them.
-      select slot.game, ${todayKey}::date, slot.number, null, null, slot.rank
+      select slot.game, ${todayKey}::date, slot.number, null, null
       from (
-        select 'scramble' as game, n as number, 1 as rank
+        select 'scramble' as game, n as number
         from generate_series(1, ${SCRAMBLES_PER_DAY}::int) n
         union all
-        select 'punchline', 1, 2
+        select 'punchline', 1
       ) slot
       left join labs.games_word_puzzles w
         on w.game = slot.game and w.date_utc = ${todayKey} and w.number = slot.number
@@ -69,8 +73,8 @@ export async function loadNextGame(userId: string, todayKey: string): Promise<Ne
       union all
 
       -- Older ones only exist if they were saved.
-      select g.game, w.date_utc, w.number, null, null, g.rank
-      from (values ('scramble', 1), ('punchline', 2)) g(game, rank)
+      select g.game, w.date_utc, w.number, null, null
+      from (values ('scramble'), ('punchline')) g(game)
       cross join lateral (
         select w.date_utc, w.number
         from labs.games_word_puzzles w
@@ -85,42 +89,18 @@ export async function loadNextGame(userId: string, todayKey: string): Promise<Ne
         limit 1
       ) w
     )
-    select c.game, c.date_utc::text as date_key, c.number, c.slug, c.name
+    select distinct on (c.game)
+      c.game, c.date_utc::text as date_key, c.number, c.slug, c.name
     from candidates c
-    order by
-      c.date_utc desc,
-      -- Has this game already had a turn today?
-      c.date_utc = ${todayKey} and case c.game
-        when 'scoop' then exists (
-          select 1 from labs.games_topics t
-          join labs.games_attempts a
-            on a.hominem_user_id = ${userId} and a.games_topic_id = t.id
-          where a.date_utc = ${todayKey} and a.status <> 'playing'
-        )
-        when 'scramble' then exists (
-          select 1 from labs.games_word_puzzles w
-          join labs.games_puzzle_attempts a on a.user_id = ${userId} and a.puzzle_id = w.id
-          where w.game = 'scramble' and w.date_utc = ${todayKey} and a.solved_at is not null
-        )
-        else false
-      end,
-      c.rank,
-      c.slug <> ${DEFAULT_GAME_SLUG},
-      c.slug,
-      c.number
-    limit 1
+    order by c.game, c.date_utc desc, c.slug <> ${DEFAULT_GAME_SLUG}, c.slug, c.number
   `)) as unknown as Row[];
 
-  if (!row) return null;
-  const { game, date_key: dateKey, number } = row;
+  return Object.fromEntries(rows.map((row) => [row.game, toLink(row, todayKey)]));
+}
+
+function toLink({ game, date_key: dateKey, number, slug, name }: Row, todayKey: string): NextGame {
   const date = dateKey === todayKey ? "" : `/${dateKey}`;
-  if (game === "scoop") return { name: `Scoop: ${row.name}`, to: `/${row.slug}${date}`, dateKey };
-  if (game === "punchline") {
-    return { name: PUNCHLINE_NAME, to: `/${PUNCHLINE_SLUG}${date}`, dateKey };
-  }
-  return {
-    name: `${SCRAMBLE_NAME} #${number}`,
-    to: `/${SCRAMBLE_SLUG}${date}?n=${number}`,
-    dateKey,
-  };
+  if (game === "scoop") return { label: name!, to: `/${slug}${date}`, dateKey };
+  if (game === "punchline") return { label: "Punchline", to: `/${PUNCHLINE_SLUG}${date}`, dateKey };
+  return { label: `#${number}`, to: `/${SCRAMBLE_SLUG}${date}?n=${number}`, dateKey };
 }

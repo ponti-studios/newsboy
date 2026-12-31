@@ -8,7 +8,7 @@ import {
 import { StatsPageView } from "../components/pages/stats-page";
 import { useTimeZone } from "../hooks/use-timezone";
 import { loadPlayerStats } from "../lib/data/history.server";
-import { loadNextGame } from "../lib/data/next-game.server";
+import { loadNextGames } from "../lib/data/next-game.server";
 import { getDateKey } from "../lib/puzzle/date";
 import { resolveTimeZone } from "../lib/puzzle/timezone";
 import { getGameUser, loginUrl } from "../server/auth";
@@ -20,7 +20,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const [stats, next] = user
     ? await Promise.all([
         loadPlayerStats(user.id, timeZone),
-        loadNextGame(user.id, getDateKey(new Date(), timeZone)),
+        loadNextGames(user.id, getDateKey(new Date(), timeZone)),
       ])
     : [null, null];
 
