@@ -108,11 +108,15 @@ describe("Game ↔ Hominem authentication boundary", () => {
 
   it("uses the portless worktree URL for the login return target", async () => {
     process.env.HOMINEM_API_URL = "https://api.ponti.io";
-    process.env.NEWSBOY_APP_URL = "https://newsboy.lvh.me";
-    process.env.PORTLESS_URL = "https://feature-fix.lvh.me";
+    process.env.NEWSBOY_APP_URL = "https://newsboy.hominem.localhost";
+    process.env.PORTLESS_URL = "https://feature-fix.newsboy.hominem.localhost";
 
-    const url = new URL(loginUrl(new Request("https://feature-fix.lvh.me/reality")));
-    expect(url.searchParams.get("next")).toBe("https://feature-fix.lvh.me/reality");
+    const url = new URL(
+      loginUrl(new Request("https://feature-fix.newsboy.hominem.localhost/reality")),
+    );
+    expect(url.searchParams.get("next")).toBe(
+      "https://feature-fix.newsboy.hominem.localhost/reality",
+    );
   });
 
   it("normalizes React Router data URLs and drops timezone query parameters", () => {
@@ -132,12 +136,12 @@ describe("Game ↔ Hominem authentication boundary", () => {
   it("keeps localhost requests on their local origin for the login return target", () => {
     process.env.HOMINEM_API_URL = "http://localhost:4040";
     process.env.NODE_ENV = "development";
-    process.env.NEWSBOY_APP_URL = "https://newsboy.lvh.me";
-    process.env.PORTLESS_URL = "https://feature-fix.lvh.me";
+    process.env.NEWSBOY_APP_URL = "https://newsboy.hominem.localhost";
+    process.env.PORTLESS_URL = "https://feature-fix.newsboy.hominem.localhost";
 
     const url = new URL(loginUrl(new Request("http://localhost:4944/admin/generate?game=reality")));
 
-    expect(url.origin).toBe("https://api.lvh.me");
+    expect(url.origin).toBe("https://api.hominem.localhost");
     expect(url.searchParams.get("next")).toBe("http://localhost:4944/admin/generate?game=reality");
   });
 });

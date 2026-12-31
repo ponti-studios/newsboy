@@ -23,7 +23,7 @@ type ColorScheme = "light" | "dark";
  * depends on today's actual puzzle/answer.
  */
 
-const DEFAULT_BASE_URL = "https://newsboy.lvh.me";
+const DEFAULT_BASE_URL = "https://newsboy.hominem.localhost";
 const DEFAULT_OUT_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../public/screenshots/tile-states",

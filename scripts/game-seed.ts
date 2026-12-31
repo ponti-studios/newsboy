@@ -6,7 +6,7 @@
  * - a deterministic 19-day *history scenario* (solved / failed / playing /
  *   unplayed days) so `/history` looks realistic.
  *
- * History attaches to a dedicated local test account (`test@lvh.me`, created
+ * History attaches to a dedicated local test account (`test@hominem.localhost`, created
  * if missing) so devs can sign in and see the seeded plays; `--user-id`
  * overrides the target user.
  */
@@ -26,7 +26,7 @@ import { runScript } from "./_shared/run-script";
 
 const DEV_FEED_URL = "https://seed.local/game-dev-feed";
 const HISTORY_FEED_URL = "https://seed.local/game-history-feed";
-const TEST_USER_EMAIL = "test@lvh.me";
+const TEST_USER_EMAIL = "test@hominem.localhost";
 const TEST_USER_NAME = "Local Test";
 const DEV_ANSWERS = ["DRAMA", "GLASS", "TOAST", "STORM", "TWIST", "CROWN", "SPARK"];
 const HISTORY_LOOKBACK_DAYS = 19;
@@ -78,7 +78,7 @@ function parseCliArgs() {
  * Ensure the dedicated local test account exists and return it.
  *
  * Better Auth owns Hominem's users table; this dev-only path creates a
- * deterministic `test@lvh.me` account (idempotent) so seeded plays land on a
+ * deterministic `test@hominem.localhost` account (idempotent) so seeded plays land on a
  * user a dev can actually sign in as.
  */
 async function ensureTestUser(): Promise<{ id: string; email: string }> {
@@ -119,7 +119,7 @@ async function seedDevDays(gameId: number, days: number, answer?: string) {
     });
     console.log(`  ${dateKey}: seeded (${puzzle.answer})`);
   }
-  console.log("\nDone. View: https://newsboy.lvh.me/reality");
+  console.log("\nDone. View: https://newsboy.hominem.localhost/reality");
 }
 
 async function seedHistoryScenario(
@@ -157,7 +157,7 @@ async function seedHistoryScenario(
   console.log(
     `\nDone. Seeded ${HISTORY_LOOKBACK_DAYS} days (through ${addDaysToDateKey(today, -HISTORY_LOOKBACK_DAYS)}) for ${label}.`,
   );
-  console.log("View: https://newsboy.lvh.me/history");
+  console.log("View: https://newsboy.hominem.localhost/history");
 }
 
 async function main() {

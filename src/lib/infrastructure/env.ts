@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { z } from "zod";
 
-const DEFAULT_HOMINEM_API_URL = "https://api.lvh.me";
+const DEFAULT_HOMINEM_API_URL = "https://api.hominem.localhost";
 
 export function isLoopbackHostname(hostname: string): boolean {
   const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -11,9 +11,9 @@ export function isLoopbackHostname(hostname: string): boolean {
 /**
  * Resolves HOMINEM_API_URL/HOMINEM_INTERNAL_API_URL before validation: in
  * development, an unset or loopback value is rewritten to the local-only
- * https://api.lvh.me default (portless proxies that origin); everywhere else
+ * https://api.hominem.localhost default (portless proxies that origin); everywhere else
  * the configured value is left as-is, so a missing var fails NewsboyServerEnv's
- * validation instead of silently redirecting production users to lvh.me.
+ * validation instead of silently redirecting production users to a local host.
  * HOMINEM_INTERNAL_API_URL falls back to HOMINEM_API_URL when unset.
  */
 function resolveHominemUrls(raw: unknown): Record<string, unknown> {

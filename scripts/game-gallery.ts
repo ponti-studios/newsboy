@@ -26,7 +26,7 @@ import { runScript } from "./_shared/run-script";
  */
 
 const GAME_SLUG = "reality";
-const DEFAULT_BASE_URL = "https://newsboy.lvh.me";
+const DEFAULT_BASE_URL = "https://newsboy.hominem.localhost";
 // Matches the `screenshots: ["/screenshots/..."]` paths in app/data/projects.ts,
 // which are served from this app's own /public directory.
 const DEFAULT_OUT_DIR = path.resolve(

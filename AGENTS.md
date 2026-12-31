@@ -51,7 +51,7 @@ configuration for the existing `newsboy` app.
 ## UI and build
 
 - Authenticated Newsboy browser tests use the dedicated local account
-  `test@lvh.me`; never use a personal account or submit test credentials to
+  `test@hominem.localhost`; never use a personal account or submit test credentials to
   production.
 - For UI changes, verify the result in a browser before considering the change
   complete.
