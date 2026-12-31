@@ -134,7 +134,7 @@ export function markScoopDone(todayKey: string): void {
  * hasn't, or null when the edition is complete.
  */
 export function nextStory(
-  current: EditionStory["game"],
+  current: EditionStory["game"] | undefined,
   todayKey: string,
   scoopSlug: string,
 ): { name: string; to: string } | null {
@@ -161,6 +161,7 @@ export function nextStory(
     },
   ] as const;
   const at = order.findIndex((story) => story.game === current);
-  const next = [...order.slice(at + 1), ...order.slice(0, at)].find((story) => !story.done);
+  const rest = at < 0 ? order : [...order.slice(at + 1), ...order.slice(0, at)];
+  const next = rest.find((story) => !story.done);
   return next ? { name: next.name, to: next.to } : null;
 }

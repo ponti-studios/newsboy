@@ -1,11 +1,17 @@
+import { ArrowRight } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import { useLocalScore } from "../../hooks/use-local-score";
+import { DEFAULT_GAME_SLUG } from "../../lib/generation/catalog";
+import { nextStory } from "../../lib/player/edition";
 import { loadLocalGameHistory } from "../../lib/player/local-history";
 import type { PlayerScore } from "../../lib/player/score";
 import { PUNCHLINE_NAME, PUNCHLINE_SLUG } from "../../lib/punchline/rules";
+import { getDateKey } from "../../lib/puzzle/date";
 import { computeHistoryStats, type PuzzleHistoryStats } from "../../lib/puzzle/stats";
 import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "../../lib/scramble/rules";
+import finish from "../game/finish.module.css";
 import { RankCard } from "../layout/rank-card";
 import { TopicIcon } from "../layout/topic-icon";
 import edition from "./edition-page.module.css";
@@ -15,11 +21,13 @@ const GUESS_COUNTS = [1, 2, 3, 4, 5, 6] as const;
 
 export function StatsPageView({
   stats: accountStats,
+  next: accountNext,
   signedIn,
   loginUrl,
   score: accountScore,
 }: {
   stats: PuzzleHistoryStats | null;
+  next: { name: string; to: string } | null;
   signedIn: boolean;
   loginUrl: string;
   score: PlayerScore | null;
@@ -32,12 +40,28 @@ export function StatsPageView({
     if (!signedIn) setLocalStats(computeHistoryStats(loadLocalGameHistory()));
   }, [signedIn]);
   const stats = signedIn ? accountStats : localStats;
+  const [localNext, setLocalNext] = useState<ReturnType<typeof nextStory>>(null);
+  useEffect(() => {
+    if (signedIn) return;
+    const todayKey = getDateKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+    setLocalNext(nextStory(undefined, todayKey, DEFAULT_GAME_SLUG));
+  }, [signedIn]);
+  const next = signedIn ? accountNext : localNext;
 
   return (
     <main className={edition.page}>
       <header>
         <h1 className={edition.title}>Your stats</h1>
       </header>
+
+      {next && (
+        <div className={finish.finish}>
+          <Link to={next.to} className={finish.primary} data-testid="next-up">
+            Play {next.name}
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
+        </div>
+      )}
 
       {stats && (
         <>
