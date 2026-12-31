@@ -3,10 +3,11 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useLocalScore } from "../../hooks/use-local-score";
 import { loadLocalGameHistory } from "../../lib/player/local-history";
 import type { PlayerScore } from "../../lib/player/score";
-import { PUNCHLINE_NAME } from "../../lib/punchline/rules";
+import { PUNCHLINE_NAME, PUNCHLINE_SLUG } from "../../lib/punchline/rules";
 import { computeHistoryStats, type PuzzleHistoryStats } from "../../lib/puzzle/stats";
-import { SCRAMBLE_NAME } from "../../lib/scramble/rules";
+import { SCRAMBLE_NAME, SCRAMBLE_SLUG } from "../../lib/scramble/rules";
 import { RankCard } from "../layout/rank-card";
+import { TopicIcon } from "../layout/topic-icon";
 import edition from "./edition-page.module.css";
 import styles from "./stats-page.module.css";
 
@@ -49,7 +50,10 @@ export function StatsPageView({
             <Figure label="Points today" value={score?.todayPoints ?? 0} />
           </dl>
 
-          <GameCard name={SCRAMBLE_NAME}>
+          <GameCard
+            name={SCRAMBLE_NAME}
+            icon={<TopicIcon slug={SCRAMBLE_SLUG} className={styles.icon} />}
+          >
             <dl className={styles.figures}>
               <Figure label="Solved" value={score?.hotType.solved ?? 0} />
               <Figure label="Clean solves" value={score?.hotType.clean ?? 0} />
@@ -57,7 +61,10 @@ export function StatsPageView({
             </dl>
           </GameCard>
 
-          <GameCard name={PUNCHLINE_NAME}>
+          <GameCard
+            name={PUNCHLINE_NAME}
+            icon={<TopicIcon slug={PUNCHLINE_SLUG} className={styles.icon} />}
+          >
             <dl className={styles.figures}>
               <Figure label="Solved" value={score?.punchline.solved ?? 0} />
               <Figure label="Best time" value={clock(score?.punchline.bestSeconds)} />
@@ -65,7 +72,10 @@ export function StatsPageView({
             </dl>
           </GameCard>
 
-          <GameCard name="Scoop">
+          <GameCard
+            name="Scoop"
+            icon={<img src="/topic-icons/scoop.svg" alt="" className={styles.icon} />}
+          >
             <dl className={styles.figures}>
               <Figure label="Played" value={stats.gamesPlayed} />
               <Figure label="Solved" value={stats.gamesSolved} />
@@ -92,12 +102,21 @@ function clock(seconds: number | null | undefined) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-function GameCard({ name, children }: { name: string; children: ReactNode }) {
+function GameCard({
+  name,
+  icon,
+  children,
+}: {
+  name: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
 
   return (
     <section className={styles.card} aria-labelledby={id}>
       <h2 id={id} className={styles.heading}>
+        {icon}
         {name}
       </h2>
       {children}
