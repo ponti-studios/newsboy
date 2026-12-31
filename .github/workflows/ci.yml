@@ -38,7 +38,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:4433/hominem-test
-      NEWSBOY_APP_URL: https://newsboy.lvh.me
+      NEWSBOY_APP_URL: https://newsboy.hominem.localhost
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -76,15 +76,15 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
-            --build-arg NEWSBOY_APP_URL=https://newsboy.lvh.me \
+            --build-arg NEWSBOY_APP_URL=https://newsboy.hominem.localhost \
             --tag newsboy:ci .
       - name: Boot it and check /healthz
         run: |
           docker run --detach --name newsboy --publish 3000:3000 \
             --env DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:1/none \
-            --env NEWSBOY_APP_URL=https://newsboy.lvh.me \
-            --env HOMINEM_API_URL=https://api.lvh.me \
-            --env HOMINEM_INTERNAL_API_URL=https://api.lvh.me \
+            --env NEWSBOY_APP_URL=https://newsboy.hominem.localhost \
+            --env HOMINEM_API_URL=https://api.hominem.localhost \
+            --env HOMINEM_INTERNAL_API_URL=https://api.hominem.localhost \
             newsboy:ci
           for _ in $(seq 1 30); do
             curl --fail --silent --max-time 2 http://localhost:3000/healthz > /dev/null && exit 0

@@ -409,6 +409,22 @@ describe("evaluateGuessServer", () => {
 });
 
 describe("loadActivePublicPuzzleWithAttempt — clue/detail redaction", () => {
+  it("sends neither the article nor the answer's word until the game is over", async () => {
+    getGameBySlugMock.mockResolvedValue(GAME);
+    loadPuzzleForDateMock.mockResolvedValue(makePuzzle({ articleTitle: "Erika speaks out" }));
+    loadAttemptMock.mockResolvedValue(null);
+
+    const { loadActivePublicPuzzleWithAttempt } = await import("../data/puzzle.server");
+    const envelope = await loadActivePublicPuzzleWithAttempt(
+      new Date("2026-05-20T12:00:00.000Z"),
+      "UTC",
+      USER,
+    );
+
+    expect(envelope!.puzzle.sources).toEqual([]);
+    expect(JSON.stringify(envelope)).not.toMatch(/erika/i);
+  });
+
   it("redacts both clue and detail when the player hasn't attempted yet", async () => {
     getGameBySlugMock.mockResolvedValue(GAME);
     loadPuzzleForDateMock.mockResolvedValue(makePuzzle());

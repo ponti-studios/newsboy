@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { rankFor } from "../player/rank";
 import { computePlayerScore, scoopPoints, scramblePoints, type Solve } from "../player/score";
 
 const now = new Date("2026-03-10T12:00:00Z");
@@ -22,6 +23,7 @@ describe("computePlayerScore", () => {
       streak: 0,
       bestStreak: 0,
       todayPoints: 0,
+      totalPoints: 0,
       solvedToday: false,
       goldToday: false,
     });
@@ -37,9 +39,18 @@ describe("computePlayerScore", () => {
     expect(computePlayerScore(solves, "UTC", now)).toMatchObject({ streak: 0, bestStreak: 3 });
   });
 
-  it("counts only the best five of today", () => {
+  it("counts every solve, today and all time", () => {
     const solves = [150, 140, 130, 120, 110, 100].map((points) => solve("2026-03-10", points));
-    expect(computePlayerScore(solves, "UTC", now).todayPoints).toBe(650);
+    expect(computePlayerScore([solve("2026-01-01"), ...solves], "UTC", now)).toMatchObject({
+      todayPoints: 750,
+      totalPoints: 850,
+    });
+  });
+
+  it("promotes on lifetime points", () => {
+    expect(rankFor(999)).toMatchObject({ name: "Paperboy", next: { name: "Stringer" } });
+    expect(rankFor(3_000)).toMatchObject({ name: "Stringer", progress: 0.5 });
+    expect(rankFor(90_000)).toMatchObject({ name: "Publisher", next: null, progress: 1 });
   });
 
   it("calls it gold with all three games in a day", () => {

@@ -3,7 +3,6 @@ import { redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from
 import { GameBoard } from "../components/game";
 import { useTimeZone } from "../hooks/use-timezone";
 import { getGameBySlug } from "../lib/data/games.server";
-import { loadPlayerStats } from "../lib/data/history.server";
 import { loadActivePublicPuzzleWithAttempt } from "../lib/data/puzzle.server";
 import { DEFAULT_GAME_SLUG, RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
 import { readTimeZoneCookie } from "../lib/puzzle/timezone";
@@ -21,16 +20,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const timeZone = readTimeZoneCookie(request.headers.get("Cookie")) ?? "UTC";
   const user = await getGameUser(request);
 
-  const [envelope, stats] = await Promise.all([
-    loadActivePublicPuzzleWithAttempt(new Date(), timeZone, user, topic),
-    user ? loadPlayerStats(user.id, timeZone) : Promise.resolve(null),
-  ]);
+  const envelope = await loadActivePublicPuzzleWithAttempt(new Date(), timeZone, user, topic);
 
   if (!envelope) {
-    return { puzzle: null, gameSlug: topic, isSignedIn: user !== null, stats };
+    return { puzzle: null, gameSlug: topic, isSignedIn: user !== null };
   }
 
-  return { ...envelope, gameSlug: topic, isSignedIn: user !== null, stats };
+  return { ...envelope, gameSlug: topic, isSignedIn: user !== null };
 }
 
 export default function TodayRoute() {
@@ -47,7 +43,8 @@ export default function TodayRoute() {
     );
   }
 
-  const boardKey = `${data.gameSlug}:${data.attempt ? `${data.attempt.status}:${data.attempt.guesses.length}` : "none"}`;
+  // Not the guess count: that would rebuild the board mid-reveal after every guess.
+  const boardKey = `${data.gameSlug}:${data.puzzle.dateKey}`;
 
   return (
     <GameBoard
@@ -57,7 +54,6 @@ export default function TodayRoute() {
       gameSlug={data.gameSlug}
       isSignedIn={data.isSignedIn}
       isToday
-      serverStats={data.stats}
     />
   );
 }

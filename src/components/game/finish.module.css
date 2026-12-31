@@ -1,6 +1,7 @@
 /* What comes after a solve, in one row: quiet extras, then the one button that matters. */
 .finish {
   display: flex;
+  flex-wrap: wrap;
   width: 100%;
   align-items: center;
   justify-content: center;
@@ -66,4 +67,19 @@
 .share:focus-visible {
   outline: 2px solid var(--text-link);
   outline-offset: 2px;
+}
+
+.nudge {
+  /* A line of its own, above the buttons. */
+  order: -1;
+  width: 100%;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.nudge a {
+  color: var(--text-link);
+  font-weight: 700;
+  text-decoration: underline;
 }

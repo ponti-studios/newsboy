@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { getGameUserMock, getGameBySlugMock, loadPuzzleForSpecificDateMock, loadPlayerStatsMock } =
-  vi.hoisted(() => ({
-    getGameUserMock: vi.fn(),
-    getGameBySlugMock: vi.fn(),
-    loadPuzzleForSpecificDateMock: vi.fn(),
-    loadPlayerStatsMock: vi.fn(),
-  }));
+const { getGameUserMock, getGameBySlugMock, loadPuzzleForSpecificDateMock } = vi.hoisted(() => ({
+  getGameUserMock: vi.fn(),
+  getGameBySlugMock: vi.fn(),
+  loadPuzzleForSpecificDateMock: vi.fn(),
+}));
 
 vi.mock("../server/auth", () => ({
   getGameUser: getGameUserMock,
@@ -19,10 +17,6 @@ vi.mock("../lib/data/games.server", () => ({
 
 vi.mock("../lib/data/puzzle.server", () => ({
   loadPuzzleForSpecificDate: loadPuzzleForSpecificDateMock,
-}));
-
-vi.mock("../lib/data/history.server", () => ({
-  loadPlayerStats: loadPlayerStatsMock,
 }));
 
 const PUZZLE = {
@@ -85,23 +79,13 @@ describe("dated-puzzle route loader", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("returns the envelope with signedIn true and stats for an authenticated user", async () => {
+  it("returns the envelope with signedIn true for an authenticated user", async () => {
     getGameBySlugMock.mockResolvedValueOnce({ id: 1, slug: "reality", active: true });
     getGameUserMock.mockResolvedValueOnce({ id: "user-1", email: null });
     loadPuzzleForSpecificDateMock.mockResolvedValueOnce({
       puzzle: PUZZLE,
       attempt: { guesses: [], status: "playing" },
     } as never);
-    const stats = {
-      gamesPlayed: 4,
-      gamesSolved: 3,
-      winRate: 0.75,
-      currentStreak: 2,
-      maxStreak: 3,
-      guessDistribution: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 0, 6: 0 },
-    };
-    loadPlayerStatsMock.mockResolvedValueOnce(stats);
-
     const loader = await importLoader();
     const result = await loader({
       request: request("https://game.example.com/reality/2026-05-20"),
@@ -114,8 +98,7 @@ describe("dated-puzzle route loader", () => {
       { id: "user-1", email: null },
       "reality",
     );
-    expect(loadPlayerStatsMock).toHaveBeenCalledWith("user-1", "UTC");
-    expect(result).toMatchObject({ puzzle: PUZZLE, signedIn: true, gameSlug: "reality", stats });
+    expect(result).toMatchObject({ puzzle: PUZZLE, signedIn: true, gameSlug: "reality" });
   });
 
   it.each([
@@ -136,6 +119,6 @@ describe("dated-puzzle route loader", () => {
     } as never);
     vi.useRealTimers();
 
-    expect(result).toMatchObject({ signedIn: false, canPlayAsGuest, stats: null });
+    expect(result).toMatchObject({ signedIn: false, canPlayAsGuest });
   });
 });

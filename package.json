@@ -79,7 +79,7 @@
     "workbox-window": "^7.4.1"
   },
   "portless": {
-    "name": "newsboy",
+    "name": "newsboy.hominem",
     "script": "dev:app"
   },
   "packageManager": "pnpm@11.10.0",

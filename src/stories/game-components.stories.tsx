@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { GameResult, GuessGrid, HowToPlaySheet, StatsSheet } from "../components/game";
+import { GameResult, GuessGrid, HowToPlaySheet } from "../components/game";
 import { OnscreenKeyboard } from "../components/keyboard/onscreen-keyboard";
-import { GAME_ANSWER_LENGTH, type GameGuess } from "../lib/puzzle";
-import { TILE_REVEAL_STEP_MS, useAnimation } from "../hooks/use-animation";
-import { errorGame, failedGame, gameState, guesses, puzzle, solvedGame, stats } from "./fixtures";
+import { type GameGuess } from "../lib/puzzle";
+import { ROW_REVEAL_MS, useAnimation } from "../hooks/use-animation";
+import { errorGame, failedGame, gameState, guesses, puzzle, solvedGame } from "./fixtures";
 
 const meta = { title: "Game/Components", parameters: { layout: "padded" } } satisfies Meta;
 export default meta;
@@ -57,7 +57,6 @@ export const RevealingGrid: Story = {
         guesses,
         isRevealingRow: true,
         revealingGuessIndex: 0,
-        revealedTileCount: 3,
       })}
     />
   ),
@@ -72,12 +71,10 @@ type DemoPhase = "validating" | "revealing" | "settled";
 
 function ValidatingToIncorrectDemo() {
   const [phase, setPhase] = useState<DemoPhase>("validating");
-  const [revealedTileCount, setRevealedTileCount] = useState(0);
   const [runToken, setRunToken] = useState(0);
 
   useEffect(() => {
     setPhase("validating");
-    setRevealedTileCount(0);
   }, [runToken]);
 
   useEffect(() => {
@@ -88,13 +85,9 @@ function ValidatingToIncorrectDemo() {
 
   useEffect(() => {
     if (phase !== "revealing") return;
-    if (revealedTileCount >= GAME_ANSWER_LENGTH) {
-      setPhase("settled");
-      return;
-    }
-    const timer = setTimeout(() => setRevealedTileCount((count) => count + 1), TILE_REVEAL_STEP_MS);
+    const timer = setTimeout(() => setPhase("settled"), ROW_REVEAL_MS);
     return () => clearTimeout(timer);
-  }, [phase, revealedTileCount]);
+  }, [phase]);
 
   const game = gameState({
     guesses: phase === "validating" ? [] : [INCORRECT_DEMO_GUESS],
@@ -102,7 +95,6 @@ function ValidatingToIncorrectDemo() {
     isValidationPending: phase === "validating",
     isRevealingRow: phase === "revealing",
     revealingGuessIndex: phase === "revealing" ? 0 : null,
-    revealedTileCount: phase === "revealing" ? revealedTileCount : 0,
   });
 
   return (
@@ -127,12 +119,10 @@ const CORRECT_DEMO_GUESS: GameGuess = {
 
 function ValidatingToCorrectDemo() {
   const [phase, setPhase] = useState<DemoPhase>("validating");
-  const [revealedTileCount, setRevealedTileCount] = useState(0);
   const [runToken, setRunToken] = useState(0);
 
   useEffect(() => {
     setPhase("validating");
-    setRevealedTileCount(0);
   }, [runToken]);
 
   useEffect(() => {
@@ -143,13 +133,9 @@ function ValidatingToCorrectDemo() {
 
   useEffect(() => {
     if (phase !== "revealing") return;
-    if (revealedTileCount >= GAME_ANSWER_LENGTH) {
-      setPhase("settled");
-      return;
-    }
-    const timer = setTimeout(() => setRevealedTileCount((count) => count + 1), TILE_REVEAL_STEP_MS);
+    const timer = setTimeout(() => setPhase("settled"), ROW_REVEAL_MS);
     return () => clearTimeout(timer);
-  }, [phase, revealedTileCount]);
+  }, [phase]);
 
   const game = gameState({
     guesses: phase === "validating" ? [] : [CORRECT_DEMO_GUESS],
@@ -157,7 +143,6 @@ function ValidatingToCorrectDemo() {
     isValidationPending: phase === "validating",
     isRevealingRow: phase === "revealing",
     revealingGuessIndex: phase === "revealing" ? 0 : null,
-    revealedTileCount: phase === "revealing" ? revealedTileCount : 0,
     isSolved: phase !== "validating",
     isGameOver: phase === "settled",
     status: phase === "settled" ? "solved" : "playing",
@@ -264,14 +249,7 @@ export const InvalidWordFeedback: Story = {
 
 function ResultStory({ game }: { game: typeof solvedGame }) {
   return (
-    <GameResult
-      game={game}
-      puzzle={puzzle}
-      detail={game.detail || puzzle.detail}
-      onShare={fn()}
-      onCopy={fn()}
-      stats={stats}
-    />
+    <GameResult game={game} detail={game.detail || puzzle.detail} onShare={fn()} onCopy={fn()} />
   );
 }
 export const SolvedResult: Story = { render: () => <ResultStory game={solvedGame} /> };
@@ -283,11 +261,9 @@ export const ResultActions: Story = {
     return (
       <GameResult
         game={solvedGame}
-        puzzle={puzzle}
         detail={solvedGame.detail || puzzle.detail}
         onShare={share}
         onCopy={copy}
-        stats={stats}
       />
     );
   },
@@ -299,41 +275,6 @@ export const ResultActions: Story = {
       "href",
       puzzle.sources[0].url,
     );
-  },
-};
-
-export const Stats: Story = {
-  render: () => <StatsSheet stats={stats} />,
-};
-
-export const StatsOpen: Story = {
-  render: () => <StatsSheet stats={stats} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "View your stats" }));
-    await expect(canvas.getByText("Your stats")).toBeVisible();
-  },
-};
-
-// What computeHistoryStats([]) actually returns for a first-ever game —
-// note the zeroed guessDistribution too, unlike stories/fixtures.ts's
-// `emptyHistory.stats`, which only zeroes the summary numbers.
-const zeroStats = {
-  gamesPlayed: 0,
-  gamesSolved: 0,
-  winRate: 0,
-  currentStreak: 0,
-  maxStreak: 0,
-  guessDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
-};
-
-export const StatsEmpty: Story = {
-  name: "Stats (no history yet)",
-  render: () => <StatsSheet stats={zeroStats} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "View your stats" }));
-    await expect(canvas.getByText("Current streak")).toBeVisible();
   },
 };
 

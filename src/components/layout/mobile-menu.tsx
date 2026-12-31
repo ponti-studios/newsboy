@@ -1,4 +1,4 @@
-import { History as HistoryIcon, LogIn, Menu, Newspaper, Settings } from "lucide-react";
+import { BarChart3, History as HistoryIcon, LogIn, Menu, Newspaper, Settings } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router";
 
@@ -17,6 +17,7 @@ import { PUNCHLINE_SLUG } from "~/lib/punchline/rules";
 import { SCRAMBLE_SLUG } from "~/lib/scramble/rules";
 import styles from "./mobile-menu.module.css";
 import type { NavigationGame } from "./newsboy-navigation";
+import { RankCard } from "./rank-card";
 import { ScoreChip } from "./score-chip";
 import type { PlayerScore } from "~/lib/player/score";
 
@@ -72,26 +73,27 @@ export function MobileMenu({
           {currentName && <span className={styles.gameName}>{currentName}</span>}
         </SheetTrigger>
         <SheetContent className={styles.drawer}>
-          <SheetHeader>
-            <SheetTitle>{BRAND_NAME}</SheetTitle>
-            {dateKey && (
-              <time className={styles.date} dateTime={dateKey}>
-                {new Date(`${dateKey}T00:00:00`).toLocaleDateString("en-US", {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </time>
-            )}
-          </SheetHeader>
-          <nav
-            aria-label={`${BRAND_NAME} menu`}
-            onClick={closeOnNavigate}
-            className={styles.menu}
+          {/* Opening focus lands at the top: no ring on a game, no scroll past the title. */}
+          <div
+            className={styles.top}
             tabIndex={-1}
-            // Opening the drawer would otherwise ring the first game, as if it were picked.
             ref={(node) => node?.setAttribute("autofocus", "")}
           >
+            <SheetHeader>
+              <SheetTitle>{BRAND_NAME}</SheetTitle>
+              {dateKey && (
+                <time className={styles.date} dateTime={dateKey}>
+                  {new Date(`${dateKey}T00:00:00`).toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </time>
+              )}
+            </SheetHeader>
+            {score && <RankCard points={score.totalPoints} />}
+          </div>
+          <nav aria-label={`${BRAND_NAME} menu`} onClick={closeOnNavigate} className={styles.menu}>
             <GameList games={games} currentSlug={currentSlug} />
             <hr className={styles.rule} />
             {/* Punchline has no rules written yet, and the other games' would mislead. */}
@@ -108,6 +110,10 @@ export function MobileMenu({
             <Link to="/history" className={styles.row}>
               <HistoryIcon aria-hidden="true" size={20} />
               History
+            </Link>
+            <Link to="/stats" className={styles.row}>
+              <BarChart3 aria-hidden="true" size={20} />
+              Stats
             </Link>
             {canAccessAdmin && (
               <Link to="/admin" className={styles.row}>

@@ -58,5 +58,5 @@ export default function TodaysEditionRoute() {
 
   useTimeZone(revalidator.revalidate);
 
-  return <EditionPageView {...props} streak={layout?.score?.streak ?? 0} />;
+  return <EditionPageView {...props} score={layout?.score ?? null} />;
 }

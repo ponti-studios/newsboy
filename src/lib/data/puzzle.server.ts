@@ -1,7 +1,9 @@
 import { createLogger } from "../logger.server";
 import type { HominemUser } from "../infrastructure/hominem-auth";
+import { redactHeadline } from "../puzzle/headline";
 import { addDaysToDateKey, getDateKey, isRecentDateKey } from "../puzzle/date";
 import {
+  deriveGameStatus,
   evaluateGuess,
   GAME_ANSWER_LENGTH,
   hasGuessedWord,
@@ -55,25 +57,45 @@ function redactSpoilers(
   };
 }
 
+/** The article names the story outright, so it waits for the end of the game. */
+function toSources(record: PuzzleRecord): PublicGamesPuzzle["sources"] {
+  return [
+    {
+      url: record.article.url,
+      title: record.article.title,
+      publishedAt: record.article.publishedAt?.toISOString() ?? "",
+    },
+  ];
+}
+
+/** What a guess uncovers: more of the headline, and the article once it's over. */
+function uncover(record: PuzzleRecord, guessCount: number, isOver: boolean) {
+  return {
+    headline: redactHeadline(record.article.title, record.answer, guessCount, isOver),
+    sources: isOver ? toSources(record) : undefined,
+  };
+}
+
 export function toPublicGamesPuzzle(
   record: PuzzleRecord,
   isFallback = false,
   topic?: string,
   attempt: { status: GameStatus; guesses: GameGuess[] } | null = null,
 ): PublicGamesPuzzle {
+  const isOver = attempt !== null && attempt.status !== "playing";
   return {
     answerType: record.answerType,
     dateKey: record.dateUtc,
     ...redactSpoilers(record, attempt),
     isFallback,
     topic,
-    sources: [
-      {
-        url: record.article.url,
-        title: record.article.title,
-        publishedAt: record.article.publishedAt?.toISOString() ?? "",
-      },
-    ],
+    headline: redactHeadline(
+      record.article.title,
+      record.answer,
+      attempt?.guesses.length ?? 0,
+      isOver,
+    ),
+    sources: isOver ? toSources(record) : [],
   };
 }
 
@@ -276,6 +298,27 @@ export async function loadPuzzleForSpecificDate(
 }
 
 /**
+ * The story behind a game a guest has already finished, for saves made before
+ * the device kept it. The words are re-scored here, so an unfinished game gets
+ * nothing.
+ */
+export async function revealFinishedGame(
+  dateKey: string,
+  words: readonly string[],
+  timeZone: string,
+  gameSlug: string,
+) {
+  const game = await getGameBySlug(gameSlug);
+  if (!game || !(await isOpenToGuests(dateKey, timeZone, gameSlug))) return null;
+  const puzzle = await loadPuzzleForDate(game.id, dateKey);
+  if (!puzzle) return null;
+
+  const guesses = words.map((word) => ({ word, states: evaluateGuess(puzzle.answer, word) }));
+  if (deriveGameStatus(guesses) === "playing") return null;
+  return { detail: puzzle.detail, ...uncover(puzzle, guesses.length, true) };
+}
+
+/**
  * Server-evaluates a guess. The answer never leaves the server: callers receive
  * per-letter states and the post-guess status only.
  *
@@ -374,6 +417,7 @@ export async function evaluateGuessServer(
       remainingGuesses: Math.max(0, MAX_GUESSES - guessCount),
       clue: !isSolved && guessCount === MAX_GUESSES - 1 ? puzzle.clue : undefined,
       detail: isGameOver ? puzzle.detail : undefined,
+      ...uncover(puzzle, guessCount, isGameOver),
     };
   }
 
@@ -408,5 +452,6 @@ export async function evaluateGuessServer(
     remainingGuesses: Math.max(0, MAX_GUESSES - guessCount),
     clue: !isSolved && guessCount === MAX_GUESSES - 1 ? puzzle.clue : undefined,
     detail: isGameOver ? puzzle.detail : undefined,
+    ...uncover(puzzle, guessCount, isGameOver),
   };
 }

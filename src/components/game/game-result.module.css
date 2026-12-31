@@ -9,7 +9,7 @@
   align-items: center;
   gap: 0.35rem;
   flex: none;
-  animation: game-result-verdict-in 360ms var(--game-ease-out) 420ms both;
+  animation: game-result-verdict-in 180ms var(--game-spring) 60ms both;
 }
 
 .verdict[data-solved="true"] {
@@ -51,9 +51,9 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--game-radius);
   background-color: var(--color-surface-card);
-  padding: calc(var(--spacing) * 6);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
   box-shadow: var(--shadow-lg);
-  animation: game-result-card-in 420ms var(--game-ease-out) both;
+  animation: game-result-card-in 220ms var(--game-spring) both;
 }
 
 .resultCard[data-compact="true"] {
@@ -83,36 +83,36 @@
 }
 
 .resultHeadline {
-  margin: calc(var(--spacing) * 5) 0 0;
+  margin: calc(var(--spacing) * 2) 0 0;
   color: var(--text-primary);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.4rem, 5vw, 1.85rem);
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .resultBody {
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--text-primary);
-  animation: game-result-fade-in 350ms ease 600ms both;
+  animation: game-result-fade-in 160ms ease 60ms both;
 }
 
 .resultBody p {
-  margin: calc(var(--spacing) * 3) 0 0;
+  margin: calc(var(--spacing) * 1.5) 0 0;
   color: var(--text-secondary);
   font-family: Georgia, "Times New Roman", serif;
   font-size: var(--text-sm);
-  line-height: 1.55;
+  line-height: 1.4;
 }
 
 .resultActions {
   display: flex;
   justify-content: flex-end;
   gap: calc(var(--spacing) * 1.5);
-  margin-top: 1rem;
-  padding-top: 0.6rem;
+  margin-top: calc(var(--spacing) * 2);
+  padding-top: calc(var(--spacing) * 2);
   border-top: 1px dashed var(--color-border-subtle);
 }
 
@@ -120,14 +120,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: transparent;
   color: var(--text-secondary);
-  animation: game-result-action-in 280ms var(--game-ease-out)
-    calc(850ms + var(--action-i, 0) * 90ms) both;
+  animation: game-result-action-in 180ms var(--game-spring) calc(100ms + var(--action-i, 0) * 30ms)
+    both;
   transition:
     background-color 150ms ease,
     color 150ms ease,
@@ -191,5 +191,59 @@
   .resultBody,
   .resultAction {
     animation: none !important;
+  }
+}
+
+/* The card is a rubber stamp brought down on the story: pink for a win, plain ink for a miss. */
+.result {
+  --stamp-ink: var(--text-primary);
+}
+
+.result[data-solved="true"] {
+  --stamp-ink: var(--color-feedback-correct-bg);
+}
+
+.result .resultCard {
+  border: 4px double var(--stamp-ink);
+  border-radius: 8px;
+  rotate: -1deg;
+}
+
+.result[data-solved="true"] .resultCard {
+  animation: stamp-down 180ms cubic-bezier(0.5, 0, 0.75, 0) 60ms both;
+}
+
+.result .resultHeading,
+.result .resultHeadline {
+  color: var(--stamp-ink);
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.result .resultHeading {
+  font-size: 0.875rem;
+  letter-spacing: 0.12em;
+}
+
+.result .resultHeadline {
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+}
+
+.result .resultActions {
+  border-top-color: var(--stamp-ink);
+}
+
+@keyframes stamp-down {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result[data-solved="true"] .resultCard {
+    animation: none;
   }
 }

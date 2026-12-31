@@ -4,7 +4,6 @@ import { GameBoard } from "../components/game";
 import { BackIssue } from "../components/pages/back-issue";
 import { BRAND_NAME } from "../config/brand";
 import { getGameBySlug } from "../lib/data/games.server";
-import { loadPlayerStats } from "../lib/data/history.server";
 import { loadPuzzleForSpecificDate } from "../lib/data/puzzle.server";
 import { RETIRED_TOPIC_SLUGS } from "../lib/generation/catalog";
 import { getDateKey, isDateKey, isRecentDateKey } from "../lib/puzzle/date";
@@ -26,10 +25,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
   const user = await getGameUser(request);
   const timeZone = resolveTimeZone(request.headers.get("Cookie"));
-  const [envelope, stats] = await Promise.all([
-    loadPuzzleForSpecificDate(dateKey, user, topic),
-    user ? loadPlayerStats(user.id, timeZone) : Promise.resolve(null),
-  ]);
+  const envelope = await loadPuzzleForSpecificDate(dateKey, user, topic);
   if (!envelope) {
     throw new Response(`No ${BRAND_NAME} puzzle found for that date`, { status: 404 });
   }
@@ -45,12 +41,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     loginUrl: loginUrl(request),
     gameSlug: topic,
     gameName: game.name,
-    stats,
   };
 }
 
 export default function DatedPuzzleRoute() {
-  const { puzzle, attempt, signedIn, canPlayAsGuest, loginUrl, gameSlug, gameName, stats } =
+  const { puzzle, attempt, signedIn, canPlayAsGuest, loginUrl, gameSlug, gameName } =
     useLoaderData<typeof loader>();
   if (!signedIn && !canPlayAsGuest) {
     return (
@@ -69,7 +64,6 @@ export default function DatedPuzzleRoute() {
       initialGuesses={attempt?.guesses ?? []}
       gameSlug={gameSlug}
       isSignedIn={signedIn}
-      serverStats={stats}
     />
   );
 }

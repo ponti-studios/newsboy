@@ -4,6 +4,8 @@ export type {
   GameGuess,
   GameGuessResult,
   GameStatus,
+  HeadlineWord,
+  PuzzleSource,
   LetterState,
   PublicGamesPuzzle,
 } from "./types";
