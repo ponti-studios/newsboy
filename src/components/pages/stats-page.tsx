@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { useLocalScore } from "../../hooks/use-local-score";
 import { loadLocalGameHistory } from "../../lib/player/local-history";
 import type { PlayerScore } from "../../lib/player/score";
+import { PUNCHLINE_NAME } from "../../lib/punchline/rules";
 import { computeHistoryStats, type PuzzleHistoryStats } from "../../lib/puzzle/stats";
+import { SCRAMBLE_NAME } from "../../lib/scramble/rules";
 import { RankCard } from "../layout/rank-card";
 import edition from "./edition-page.module.css";
 import styles from "./stats-page.module.css";
@@ -32,7 +34,7 @@ export function StatsPageView({
 
   return (
     <main className={edition.page}>
-      <header className={edition.masthead}>
+      <header>
         <h1 className={edition.title}>Your stats</h1>
       </header>
 
@@ -47,17 +49,30 @@ export function StatsPageView({
             <Figure label="Points today" value={score?.todayPoints ?? 0} />
           </dl>
 
-          <section className={styles.scoop} aria-labelledby="scoop-stats">
-            <h2 id="scoop-stats" className={styles.heading}>
-              Scoop
-            </h2>
+          <GameCard name={SCRAMBLE_NAME}>
+            <dl className={styles.figures}>
+              <Figure label="Solved" value={score?.hotType.solved ?? 0} />
+              <Figure label="Clean solves" value={score?.hotType.clean ?? 0} />
+              <Figure label="Points" value={(score?.hotType.points ?? 0).toLocaleString("en-US")} />
+            </dl>
+          </GameCard>
+
+          <GameCard name={PUNCHLINE_NAME}>
+            <dl className={styles.figures}>
+              <Figure label="Solved" value={score?.punchline.solved ?? 0} />
+              <Figure label="Best time" value={clock(score?.punchline.bestSeconds)} />
+              <Figure label="Average time" value={clock(score?.punchline.averageSeconds)} />
+            </dl>
+          </GameCard>
+
+          <GameCard name="Scoop">
             <dl className={styles.figures}>
               <Figure label="Played" value={stats.gamesPlayed} />
               <Figure label="Solved" value={stats.gamesSolved} />
               <Figure label="Win rate" value={`${Math.round(stats.winRate * 100)}%`} />
             </dl>
             <Distribution counts={stats.guessDistribution} />
-          </section>
+          </GameCard>
         </>
       )}
 
@@ -67,6 +82,26 @@ export function StatsPageView({
         </p>
       )}
     </main>
+  );
+}
+
+/** Minutes and seconds, or a dash before there's a timed solve. */
+function clock(seconds: number | null | undefined) {
+  if (seconds == null) return "–";
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function GameCard({ name, children }: { name: string; children: ReactNode }) {
+  const id = useId();
+
+  return (
+    <section className={styles.card} aria-labelledby={id}>
+      <h2 id={id} className={styles.heading}>
+        {name}
+      </h2>
+      {children}
+    </section>
   );
 }
 

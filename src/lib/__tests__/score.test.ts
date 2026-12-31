@@ -26,6 +26,8 @@ describe("computePlayerScore", () => {
       totalPoints: 0,
       solvedToday: false,
       goldToday: false,
+      hotType: { solved: 0, clean: 0, points: 0 },
+      punchline: { solved: 0, bestSeconds: null, averageSeconds: null },
     });
   });
 
@@ -63,5 +65,26 @@ describe("computePlayerScore", () => {
   it("cuts days at the player's midnight", () => {
     const late = { kind: "scoop" as const, points: 100, at: new Date("2026-03-10T02:00:00Z") };
     expect(computePlayerScore([late], "America/Los_Angeles", now).solvedToday).toBe(false);
+  });
+});
+
+describe("per-game numbers", () => {
+  const at = new Date("2026-05-20T12:00:00Z");
+
+  it("counts clean Hot Types and times Punchlines, skipping untimed ones", () => {
+    const score = computePlayerScore(
+      [
+        { kind: "scramble", at, points: 150, mistakes: 0 },
+        { kind: "scramble", at, points: 125, mistakes: 1 },
+        { kind: "punchline", at, points: 160, seconds: 60 },
+        { kind: "punchline", at, points: 150, seconds: 120 },
+        { kind: "punchline", at, points: 125, seconds: null },
+      ],
+      "UTC",
+      at,
+    );
+
+    expect(score.hotType).toEqual({ solved: 2, clean: 1, points: 275 });
+    expect(score.punchline).toEqual({ solved: 3, bestSeconds: 60, averageSeconds: 90 });
   });
 });
