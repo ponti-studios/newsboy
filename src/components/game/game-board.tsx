@@ -10,7 +10,6 @@ import {
   type PublicGamesPuzzle,
 } from "../../lib/puzzle";
 import { buildGameShareText } from "../../lib/player/share";
-import type { PuzzleHistoryStats } from "../../lib/puzzle/stats";
 
 import { playCue } from "../../lib/scramble/feel";
 import { burstConfetti } from "../../lib/scramble/motion";
@@ -23,7 +22,6 @@ import { GuessGrid } from "./guess-grid";
 import { HeadlineCard } from "./headline-card";
 import { NextUp } from "./next-up";
 import { useGame } from "../../hooks/use-game";
-import { usePlayerStats } from "../../hooks/use-player-stats";
 import { useShare } from "../../hooks/use-share";
 import { useGameAnalytics } from "../../hooks/use-game-analytics";
 
@@ -34,9 +32,6 @@ export interface GameBoardProps {
   isSignedIn: boolean;
   /** Today's board, where finishing nudges on to the next game. */
   isToday?: boolean;
-  /** Signed-in players' streak/win-rate/distribution stats, from the route
-   *  loader. `null` for anonymous players — resolved client-side instead. */
-  serverStats?: PuzzleHistoryStats | null;
 }
 
 /**
@@ -49,7 +44,6 @@ export function GameBoard({
   gameSlug,
   isSignedIn,
   isToday = false,
-  serverStats = null,
 }: GameBoardProps) {
   const [isOffline, setIsOffline] = useState(false);
   const analytics = useGameAnalytics(gameSlug, puzzle.dateKey);
@@ -64,7 +58,6 @@ export function GameBoard({
     [track],
   );
   const game = useGame({ puzzle, initialGuesses, gameSlug, isSignedIn, onAcceptedGuess });
-  const stats = usePlayerStats(serverStats, isSignedIn, game.isGameOver);
   // The keys wait for the row to land, so they don't give the flip away.
   const keyboardState = useMemo(
     () => getKeyboardState(game.isRevealingRow ? game.guesses.slice(0, -1) : game.guesses),
@@ -159,13 +152,7 @@ export function GameBoard({
       <GuessGrid game={game} />
 
       {isRevealed && (
-        <GameResult
-          game={game}
-          detail={game.detail}
-          onShare={share}
-          onCopy={copyStory}
-          stats={stats}
-        />
+        <GameResult game={game} detail={game.detail} onShare={share} onCopy={copyStory} />
       )}
 
       {isToday && isRevealed && (

@@ -1,22 +1,18 @@
 import { Copy, ExternalLink, Share2 } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import type { PuzzleHistoryStats } from "../../lib/puzzle/stats";
-
 import type { GameState } from "../../hooks/use-game";
 import styles from "./game-result.module.css";
 import { NewsCard } from "./news-card";
-import { StatsSheet } from "./stats-sheet";
 
 interface GameResultProps {
   game: GameState;
   detail: string;
   onShare: () => void;
   onCopy: () => void;
-  stats: PuzzleHistoryStats;
 }
 
-export function GameResult({ game, detail, onShare, onCopy, stats }: GameResultProps) {
+export function GameResult({ game, detail, onShare, onCopy }: GameResultProps) {
   if (!game.isGameOver) return null;
 
   const guessLabel = `${game.guesses.length} ${game.guesses.length === 1 ? "guess" : "guesses"}`;
@@ -82,14 +78,13 @@ export function GameResult({ game, detail, onShare, onCopy, stats }: GameResultP
             >
               <Copy aria-hidden="true" size={18} strokeWidth={2.25} />
             </button>
-            <StatsSheet stats={stats} actionIndex={2} />
             {source && (
               <a
                 aria-label="Read the source article"
                 className={styles.resultAction}
                 href={source.url}
                 rel="noopener noreferrer"
-                style={{ "--action-i": 3 } as CSSProperties}
+                style={{ "--action-i": 2 } as CSSProperties}
                 target="_blank"
                 title={source.title || "Read the source article"}
               >

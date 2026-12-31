@@ -1,4 +1,4 @@
-import { History as HistoryIcon, LogIn, Menu, Newspaper, Settings } from "lucide-react";
+import { BarChart3, History as HistoryIcon, LogIn, Menu, Newspaper, Settings } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router";
 
@@ -110,6 +110,10 @@ export function MobileMenu({
             <Link to="/history" className={styles.row}>
               <HistoryIcon aria-hidden="true" size={20} />
               History
+            </Link>
+            <Link to="/stats" className={styles.row}>
+              <BarChart3 aria-hidden="true" size={20} />
+              Stats
             </Link>
             {canAccessAdmin && (
               <Link to="/admin" className={styles.row}>
