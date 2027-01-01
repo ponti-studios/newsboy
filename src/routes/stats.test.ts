@@ -10,6 +10,8 @@ vi.mock("../server/auth", () => ({
   loginUrl: () => "https://api.ponti.io/login",
 }));
 
+vi.mock("../lib/data/next-game.server", () => ({ loadNextGames: async () => ({}) }));
+
 vi.mock("../lib/data/history.server", () => ({
   loadPlayerStats: loadPlayerStatsMock,
 }));

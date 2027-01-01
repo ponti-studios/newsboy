@@ -101,7 +101,7 @@ export async function loadPlayerScore(userId: string, timeZone: string): Promise
       const seconds = startedAt ? (solvedAt.getTime() - startedAt.getTime()) / 1000 : null;
       const points =
         game === "punchline" ? punchlinePoints(seconds, mistakes) : scramblePoints(mistakes);
-      return [{ kind: game, at: solvedAt, points }];
+      return [{ kind: game, at: solvedAt, points, mistakes, seconds }];
     }),
   ];
   return computePlayerScore(solves, timeZone);

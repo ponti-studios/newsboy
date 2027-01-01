@@ -37,11 +37,11 @@ function readSolve(key: string): Solve | null {
     changes?: unknown;
   } | null;
   if (value?.solved !== true) return null;
+  const mistakes = Number(kind === "scramble" ? value.misses : value.changes) || 0;
+  const seconds = kind === "punchline" ? punchlineSeconds(value.startedAt, value.at) : null;
   const points =
-    kind === "scramble"
-      ? scramblePoints(Number(value.misses) || 0)
-      : punchlinePoints(punchlineSeconds(value.startedAt, value.at), Number(value.changes) || 0);
-  return { kind, at: solveTime(value.at, dateKey), points };
+    kind === "scramble" ? scramblePoints(mistakes) : punchlinePoints(seconds, mistakes);
+  return { kind, at: solveTime(value.at, dateKey), points, mistakes, seconds };
 }
 
 export function loadLocalScore(timeZone: string, now = new Date()): PlayerScore {

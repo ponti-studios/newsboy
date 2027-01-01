@@ -5,9 +5,15 @@ export interface Solve {
   kind: "scoop" | "scramble" | "punchline";
   at: Date;
   points: number;
+  /** Wrong full guesses in Hot Type, changed letters in Punchline. */
+  mistakes?: number;
+  /** Punchline's solve time; null if never timed. */
+  seconds?: number | null;
 }
 
 export interface PlayerScore {
+  hotType: { solved: number; clean: number; points: number };
+  punchline: { solved: number; bestSeconds: number | null; averageSeconds: number | null };
   /** Days in a row with a solve. Still alive if today hasn't been played yet. */
   streak: number;
   bestStreak: number;
@@ -62,7 +68,23 @@ export function computePlayerScore(
   const today = solves.filter((solve) => getDateKey(solve.at, timeZone) === todayKey);
   const sum = (list: readonly Solve[]) => list.reduce((total, solve) => total + solve.points, 0);
 
+  const hotType = solves.filter((solve) => solve.kind === "scramble");
+  const punchline = solves.filter((solve) => solve.kind === "punchline");
+  const times = punchline.flatMap(({ seconds }) => (seconds == null ? [] : [seconds]));
+
   return {
+    hotType: {
+      solved: hotType.length,
+      clean: hotType.filter((solve) => solve.mistakes === 0).length,
+      points: sum(hotType),
+    },
+    punchline: {
+      solved: punchline.length,
+      bestSeconds: times.length ? Math.min(...times) : null,
+      averageSeconds: times.length
+        ? times.reduce((total, time) => total + time, 0) / times.length
+        : null,
+    },
     streak: alive ? run : 0,
     bestStreak,
     todayPoints: sum(today),
