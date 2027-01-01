@@ -137,22 +137,31 @@ export async function topStories(now: Date): Promise<Story[]> {
   return [...stories.values()].slice(0, MAX_STORIES);
 }
 
-async function askModel(promptPath: string, input: object, name: string, schema: object) {
+export async function askModel(promptPath: string, input: object, name: string, schema: object) {
   const reasoningEffort = getConfiguredReasoningEffort();
-  const response = await chatCompletion({
-    messages: [
-      { role: "system", content: getSystemPromptForGame({ systemPromptPath: promptPath }) },
-      { role: "user", content: JSON.stringify(input) },
-    ],
-    maxTokens: getConfiguredMaxTokens(),
-    ...(reasoningEffort ? { reasoningEffort: reasoningEffort as ChatReasoningEffort } : {}),
-    responseFormat: { type: "json_schema", jsonSchema: { name, schema, strict: true } },
-  });
-  const costUsd = response.usage?.cost ?? 0;
-  const content = response.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content) throw new Error("LLM returned empty content");
-  const cleaned = content.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-  return { json: JSON.parse(cleaned) as unknown, costUsd };
+  let costUsd = 0;
+  // Small models now and then pad the reply with blank space until it's cut off, so ask twice.
+  for (let attempt = 1; ; attempt++) {
+    const response = await chatCompletion({
+      messages: [
+        { role: "system", content: getSystemPromptForGame({ systemPromptPath: promptPath }) },
+        { role: "user", content: JSON.stringify(input) },
+      ],
+      maxTokens: getConfiguredMaxTokens(),
+      ...(reasoningEffort ? { reasoningEffort: reasoningEffort as ChatReasoningEffort } : {}),
+      responseFormat: { type: "json_schema", jsonSchema: { name, schema, strict: true } },
+    });
+    costUsd += response.usage?.cost ?? 0;
+    const content = response.choices?.[0]?.message?.content;
+    try {
+      if (typeof content !== "string" || !content) throw new Error("LLM returned empty content");
+      const cleaned = content.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
+      return { json: JSON.parse(cleaned) as unknown, costUsd };
+    } catch (error) {
+      if (attempt === 2) throw error;
+      logger.warn({ event: "generation.reply.unreadable", name }, "asking the model again");
+    }
+  }
 }
 
 /** A schema that only lets the model name an article it was actually given. */

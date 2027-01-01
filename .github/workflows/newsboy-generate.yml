@@ -102,8 +102,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          NEWSBOY_AI_MODEL: openai/gpt-5-mini
-          # gpt-5-mini reasoning tokens count against the completion cap; at the
+          NEWSBOY_AI_MODEL: anthropic/claude-haiku-5.5
+          # Reasoning tokens count against the completion cap; at the
           # default effort and 4000 tokens they starve the JSON answer (empty or
           # truncated responses).
           GAME_REASONING_EFFORT: medium

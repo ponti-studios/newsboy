@@ -88,6 +88,7 @@ export function studioModelAllowlist(): string[] {
     "openai/gpt-5.4-mini",
     "openai/gpt-5.6-luna",
     "openai/gpt-6-luna",
+    "anthropic/claude-haiku-5.5",
   ];
   return [...new Set([DEFAULT_TEXT_MODEL, ...efficientModels, getConfiguredTextModel()])];
 }

@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, type LoaderFunctionArgs } from "react-router";
 
 import { requireGameAdminMiddleware } from "~/lib/admin/auth";
+import { PUNCHLINE_NAME } from "~/lib/punchline/rules";
 import { SCRAMBLE_NAME } from "~/lib/scramble/rules";
 
 export const middleware = [requireGameAdminMiddleware];
@@ -25,6 +26,12 @@ export default function GameAdminLayout() {
       label: SCRAMBLE_NAME,
       to: "/admin/hot-type",
       active: path === "/admin/hot-type",
+    },
+    {
+      id: "punchline",
+      label: PUNCHLINE_NAME,
+      to: "/admin/punchline",
+      active: path === "/admin/punchline",
     },
     { id: "topics", label: "Topics", to: "/admin/topics", active: path === "/admin/topics" },
   ] as const;

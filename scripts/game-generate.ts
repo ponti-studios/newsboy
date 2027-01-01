@@ -12,7 +12,7 @@ import {
   createCircuitBreaker,
 } from "../src/lib/generation/circuit-breaker";
 import { detectRunEnvironment } from "../src/lib/generation/generate.server";
-import { getDateKey } from "../src/lib/puzzle/date";
+import { addDaysToDateKey, getDateKey } from "../src/lib/puzzle/date";
 import { resolveGenerateRange, isDisposableDatabase } from "../src/lib/generation/generate-range";
 import {
   GAME_READY_INVENTORY_DAYS,
@@ -20,6 +20,7 @@ import {
 } from "../src/lib/generation/generation-runner";
 import { getGamesForGeneration } from "../src/lib/data/games.server";
 import { backfillPuzzlePublishedAt, countInventoryForRange } from "../src/lib/data/puzzles.server";
+import { generatePunchline } from "../src/lib/punchline/generate.server";
 import { generateScrambles } from "../src/lib/scramble/generate.server";
 import { NewsboyGenerationEnv } from "../src/lib/infrastructure/env";
 
@@ -165,7 +166,7 @@ async function main() {
         break;
       }
     }
-    // The scramble draws on every topic, so a --topic run leaves it alone. The
+    // The word games draw on every topic, so a --topic run leaves them alone. The
     // live date is skipped: replacing its fallback would restart players' games.
     if (args.topics.length === 0 && !circuit.open) {
       for (const dateKey of range.dateKeys.filter((key) => key > runDateKey)) {
@@ -173,6 +174,18 @@ async function main() {
         totalGenerated += scrambles.created;
         totalSkipped += scrambles.existing;
         totalFailed += scrambles.failed;
+      }
+      // "Today" follows the player's clock, and far enough east it starts before
+      // the nightly run. Writing two days out keeps the built-in from getting there first.
+      const punchlineDates = new Set([
+        ...range.dateKeys.filter((key) => key > runDateKey),
+        addDaysToDateKey(runDateKey, 2)!,
+      ]);
+      for (const dateKey of punchlineDates) {
+        const punchline = await generatePunchline(dateKey);
+        totalGenerated += punchline.created;
+        totalSkipped += punchline.existing;
+        totalFailed += punchline.failed;
       }
     }
     return {

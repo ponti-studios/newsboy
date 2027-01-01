@@ -1,5 +1,5 @@
 /** Saved Hot Type and Punchline puzzles. */
-import { and, db, eq, wordPuzzles } from "~/lib/infrastructure/db";
+import { and, db, desc, eq, wordPuzzles } from "~/lib/infrastructure/db";
 
 export type WordGame = "scramble" | "punchline";
 
@@ -16,6 +16,16 @@ export async function findWordPuzzle(game: WordGame, dateUtc: string, number = 1
     )
     .limit(1);
   return row ?? null;
+}
+
+/** Everything saved for a game, newest date first. */
+export async function listWordPuzzles(game: WordGame, limit: number) {
+  return db
+    .select()
+    .from(wordPuzzles)
+    .where(eq(wordPuzzles.game, game))
+    .orderBy(desc(wordPuzzles.dateUtc))
+    .limit(limit);
 }
 
 /**
