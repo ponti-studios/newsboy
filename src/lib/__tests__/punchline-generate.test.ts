@@ -71,6 +71,30 @@ describe("generating a Punchline", () => {
     expect(chat).toHaveBeenCalledTimes(4);
   });
 
+  it("keeps the good draft when another one's review blows up", async () => {
+    const second = QUIP.replace("baker", "cook");
+    const pick = {
+      article: 1,
+      idiom: "the show must go on",
+      originalWord: "show",
+      punWord: "dough",
+    };
+    chat
+      .mockResolvedValueOnce(
+        answer({
+          candidates: [
+            { ...pick, quip: QUIP },
+            { ...pick, punWord: "stew", quip: second.replace("dough", "stew") },
+          ],
+        }),
+      )
+      .mockRejectedValueOnce(new Error("provider hiccup"))
+      .mockResolvedValueOnce(verdict(true));
+
+    expect(await generatePunchline(DATE)).toEqual({ created: 1, existing: 0, failed: 0 });
+    expect(chat).toHaveBeenCalledTimes(3);
+  });
+
   it("leaves the built-in quip when the provider is down", async () => {
     chat.mockRejectedValue(new Error("provider down"));
 

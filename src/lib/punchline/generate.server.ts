@@ -47,6 +47,7 @@ export type QuipRejection =
   | "saying-not-twisted"
   | "setup-gives-pun-away"
   | "unsafe"
+  | "review-failed"
   | "no-clue-letter"
   | "editor-saw-another-saying"
   | "pun-does-not-land"
@@ -197,7 +198,14 @@ export async function draftPunchlines(
       if (failed) return { ...draft, rejected: failed };
       const puzzle = encipher(draft.quip);
       if (!puzzle) return { ...draft, rejected: "no-clue-letter" };
-      const verdict = await review(draft.quip, idiom);
+      // One bad review mustn't throw out the rest of the batch.
+      const verdict = await review(draft.quip, idiom).catch((error: unknown) => {
+        logger.warn(
+          { event: "punchline.review.failed", error: String(error) },
+          "could not review a draft",
+        );
+        return { rejected: "review-failed" as const, costUsd: 0 };
+      });
       costUsd += verdict.costUsd;
       return verdict.rejected ? { ...draft, rejected: verdict.rejected } : { ...draft, puzzle };
     }),

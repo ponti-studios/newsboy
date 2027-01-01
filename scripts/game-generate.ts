@@ -179,7 +179,8 @@ async function main() {
       // the nightly run. Writing two days out keeps the built-in from getting there first.
       const punchlineDates = new Set([
         ...range.dateKeys.filter((key) => key > runDateKey),
-        addDaysToDateKey(runDateKey, 2)!,
+        // An explicit window is a repair job, so stay inside it.
+        ...(args.from || args.to ? [] : [addDaysToDateKey(runDateKey, 2)!]),
       ]);
       for (const dateKey of punchlineDates) {
         const punchline = await generatePunchline(dateKey);
