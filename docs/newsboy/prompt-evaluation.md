@@ -26,7 +26,7 @@ pnpm newsboy:prompt-test \
   --prompt-file=./my-prompt-v2.md
 
 # Override the model for a run without mutating env
-pnpm newsboy:prompt-test --model=openai/gpt-5-mini
+pnpm newsboy:prompt-test --model=anthropic/claude-haiku-5.5
 ```
 
 Flags (`scripts/game-prompt-test.ts`): `--prompt-file` (repeatable),

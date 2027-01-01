@@ -23,6 +23,7 @@ export default [
     route("/admin", "routes/admin.tsx", [
       index("routes/admin._index.tsx"),
       route("hot-type", "routes/admin.hot-type.tsx"),
+      route("punchline", "routes/admin.punchline.tsx"),
       route("topics", "routes/admin.topics.tsx"),
       route("topics/:slug", "routes/admin.topic.tsx", [
         index("routes/admin.topic._index.tsx"),

@@ -78,6 +78,15 @@ const generationResponseSchema = z.object({
   candidates: z.array(candidateSchema).min(1).max(5),
 });
 
+// Haiku ignores the schema's length rule, so read leniently and let
+// validateCandidate turn down bad words one by one instead of losing the batch.
+const replySchema = z.object({
+  candidates: z
+    .array(candidateSchema.extend({ answer: z.string() }))
+    .min(1)
+    .max(5),
+});
+
 export type Candidate = z.infer<typeof candidateSchema>;
 export type CandidateRelationship = z.infer<typeof relationshipSchema>;
 type ArticleMatchCandidate = {
@@ -300,7 +309,7 @@ export async function callGenerationApiForCandidates(
     }
 
     const cleanedContent = content.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    const parsed = generationResponseSchema.parse(JSON.parse(cleanedContent));
+    const parsed = replySchema.parse(JSON.parse(cleanedContent));
     const previousAnswers = new Set(excludedAnswers);
     const candidates = parsed.candidates.map((candidate) => ({
       candidate,
